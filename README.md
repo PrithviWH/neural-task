@@ -2,63 +2,111 @@
 
 **A futuristic process and system monitor for Windows.**
 
-NeuralTask is an open-source task manager with a holographic HUD look and serious process-management tools: safe kill-tree, explainable startup scoring, and local heuristic triage. It is built with WPF on .NET 8 and WPF-UI.
+NeuralTask is an open-source Windows task manager designed around a holographic command-center interface and powerful process diagnostics. Monitor system performance, inspect processes, manage startup applications, investigate suspicious activity, and explore historical telemetry — all from a modern desktop experience.
 
-> **Disclaimer:** NeuralTask is **not an antivirus, antimalware, or security product**. Its heuristic flags are local diagnostic aids for triage only and are not a substitute for certified security software.
+Built with **C#, .NET 8, WPF, and WPF-UI**.
+
+> [!IMPORTANT]
+> NeuralTask is **not an antivirus, antimalware, or security product**. Its local heuristic checks are diagnostic aids for identifying potential anomalies. They do not provide threat protection and are not a substitute for certified security software.
 
 ---
 
 ## Features
 
-### Live monitoring
-- Real-time CPU, RAM, network, and per-process I/O, sampled every 500 ms, 1 s, or 2 s (configurable without restart)
-- Sortable process table with fuzzy search (`chr` matches `chrome.exe`) and PID lookup
-- System tray icon with a live CPU/RAM sparkline and hover summary
-- Light (Holo-Glass) and dark (Hologram) themes, both verified for WCAG AA contrast
+### System monitoring
+
+- Real-time CPU, memory, network, and process I/O monitoring
+- Configurable sampling intervals: 500 ms, 1 second, or 2 seconds
+- Sortable process table with fuzzy search and PID lookup
+- Live system performance graphs
+- System tray monitoring with CPU/RAM sparkline and resource summary
+- Dark **Hologram** and light **Holo-Glass** themes
 
 ### Process management
-- **Safe kill-tree:** validates parent/child start times so recycled PIDs never cause unrelated processes to be killed
-- Topology dialog that shows the process hierarchy before termination
-- Protected system processes return a clear inline message instead of an error dialog
-- **Copy Process Info:** structured report with path, command line, async SHA-256, signer, and resource usage (`Ctrl+C` / `Ctrl+Shift+C`)
 
-### Startup impact
-- Objective **0–100 score**, split into Time (0–50) and Resource (0–50), with a plain-English explanation
-- Scans HKCU/HKLM Run keys, WOW6432Node, both Startup folders, and WMI
-- Enable/disable uses Windows' native `StartupApproved` flags, so changes stay in sync with Task Manager
-- Runs as a standard user; prompts for elevation only when editing machine-wide entries
+- **Safe process-tree termination** with parent/child creation-time validation to protect against recycled PIDs
+- Process hierarchy visualization before terminating a process tree
+- Clear handling of protected and inaccessible system processes
+- **Copy Process Info** with executable path, command line, SHA-256 hash, digital signature, and resource usage
+- Keyboard shortcuts for quick process inspection
 
-### Heuristic triage
-Four transparent, fully local rules. No cloud lookups or telemetry.
+### Startup analysis
 
-| Rule | What it flags |
+- Explainable **0–100 startup impact score**
+- Separate time and resource impact breakdowns
+- Startup discovery across Windows registry keys, Startup folders, and WMI
+- Enable or disable startup entries using Windows-native `StartupApproved` flags
+- Administrative elevation only when required for machine-wide changes
+
+### Local heuristic triage
+
+NeuralTask evaluates running processes using four transparent diagnostic rules:
+
+| Rule | Description |
 |---|---|
-| Signature | Missing, invalid, or revoked Authenticode signatures |
-| Path | Execution from Temp, Downloads, or AppData (developer tools exempt in Conservative mode) |
-| Handle count | Counts above the population's 95th percentile and a noise floor |
-| Name mimicry | Typo-squatted system names and system binaries running from the wrong folder |
+| Digital signature | Identifies missing or invalid Authenticode signatures |
+| Execution path | Flags processes running from selected Temp, Downloads, or AppData locations |
+| Handle count | Identifies unusually high handle counts relative to a statistical baseline |
+| Name mimicry | Detects suspiciously similar system process names and misplaced system binaries |
 
-Every flag includes a human-readable reason. Sensitivity: Conservative (default), Standard, or Aggressive.
+Each finding includes a human-readable explanation.
 
-### History and export
-- Rolling in-memory history (15, 30, or 60 min) under a 4.5 MB ceiling, with a scrubbable timeline and one-click return to live
-- Optional local-only persistence to `%LOCALAPPDATA%\NeuralTask\telemetry_history.json`
-- Snapshot export to versioned JSON (`schemaVersion 1.0.0`) or RFC 4180 CSV
+Sensitivity profiles: **Conservative**, **Standard**, and **Aggressive**.
+
+All heuristic analysis runs locally. NeuralTask does not perform cloud-based reputation lookups or telemetry reporting.
+
+### Historical telemetry
+
+- Rolling history with configurable 15, 30, or 60-minute retention
+- Interactive timeline for reviewing previous system metrics
+- One-click return to live monitoring
+- Optional local persistence across application restarts
+- Bounded memory usage through fixed-capacity history buffers
+
+### Data export
+
+- Versioned JSON snapshots for diagnostics and integrations
+- RFC 4180-compliant CSV export for spreadsheets
+- Process hierarchy, system metrics, resource usage, and heuristic findings included in snapshots
 
 ---
 
-## Quick start
+## Screenshots
 
-Requires Windows 10/11 and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+_Add screenshots or GIFs of the NeuralTask interface here._
+
+---
+
+## Getting started
+
+### Requirements
+
+- Windows 10 or Windows 11
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) to build from source
+
+### Build and run
+
+Clone the repository:
 
 ```powershell
-git clone https://github.com/your-username/NeuralTask.git
-cd NeuralTask
+git clone https://github.com/PrithviWH/neural-task.git
+cd neural-task
+```
+
+Restore dependencies and build:
+
+```powershell
+dotnet restore NeuralTask.sln
 dotnet build NeuralTask.sln --configuration Release
+```
+
+Run the application:
+
+```powershell
 dotnet run --project src/NeuralTask.App/NeuralTask.App.csproj
 ```
 
-Run the tests:
+### Run tests
 
 ```powershell
 dotnet test NeuralTask.sln
@@ -68,32 +116,56 @@ dotnet test NeuralTask.sln
 
 ## Project structure
 
-```
+```text
 src/
-  NeuralTask.App        WPF shell, views, view models, dependency injection
-  NeuralTask.Core       Telemetry engine, process tree, Win32 interop
-  NeuralTask.Theming    Design tokens, brushes, fonts, theme switching
-  NeuralTask.Harness    Terminal CLI for headless diagnostics
+├── NeuralTask.App        # WPF application, views, view models, and DI
+├── NeuralTask.Core       # Telemetry, process management, and Win32 interop
+├── NeuralTask.Theming    # Design tokens, resources, and theme switching
+└── NeuralTask.Harness    # Command-line diagnostics and verification
+
 tests/
-  NeuralTask.Core.Tests xUnit test suite
+└── NeuralTask.Core.Tests # Automated xUnit test suite
 ```
 
 ---
 
-## How it measures
+## Measurement and accuracy
 
-| Metric | Source |
+NeuralTask uses native Windows APIs and system interface counters wherever possible.
+
+| Metric | Measurement source |
 |---|---|
-| System CPU | `GetSystemTimes` idle/kernel/user deltas |
-| Memory | `GlobalMemoryStatusEx` |
-| Network | Active IPv4 interface byte deltas |
-| Process I/O | `GetProcessIoCounters` read + write deltas, shown as *Process I/O Rate* |
-| Process CPU / RAM | Toolhelp snapshots and `GetProcessTimes` deltas, normalized by core count |
-| Per-process network | Shown as `—`. Windows has no reliable user-mode source for this without a kernel driver or ETW tracing, so NeuralTask does not guess |
+| System CPU | `GetSystemTimes` delta calculations |
+| Physical memory | `GlobalMemoryStatusEx` |
+| Network throughput | Active IPv4 interface byte counters |
+| Process I/O | `GetProcessIoCounters` read/write deltas |
+| Process CPU | `GetProcessTimes` sampled over time |
+| Process memory | Windows process working-set information |
+| Per-process network | Not currently available |
 
-**Performance design:** UI frames are dropped rather than queued when the UI is busy, process rows are updated in place (selection and scroll are preserved), and chart history uses fixed 60-sample ring buffers.
+**Accuracy note:** Process I/O is reported as process I/O activity, not physical disk throughput. Per-process network traffic is shown as unavailable rather than estimated or misrepresented.
 
-**Why WPF?** WinUI 3 templates were unavailable in the dev environment. WPF + WPF-UI gives Mica/Acrylic backdrops, single-file self-contained publishing, and sub-second cold start.
+### Performance design
+
+- Non-blocking monitoring and UI updates
+- Intermediate UI frames are dropped when the interface is busy instead of queuing stale updates
+- Process rows are updated in place to preserve selection and scrolling
+- Fixed-capacity history buffers prevent unbounded memory growth
+- Background operations help keep the interface responsive
+
+---
+
+## Technology stack
+
+- **Language:** C#
+- **Framework:** .NET 8
+- **Desktop UI:** WPF
+- **UI library:** WPF-UI
+- **Architecture:** MVVM with dependency injection
+- **Telemetry:** Windows APIs, Win32 interop, WMI, and network interface counters
+- **Testing:** xUnit
+
+WPF and WPF-UI provide the flexibility needed for NeuralTask’s custom interface, Windows desktop integration, and self-contained application publishing.
 
 ---
 
@@ -101,13 +173,23 @@ tests/
 
 | Version | Status | Highlights |
 |---|---|---|
-| v0.1 | Released | Themes, live process table, fuzzy search, kill-tree, tray graph |
-| v0.2 | Released | Startup scoring, heuristics, Copy Process Info, light theme redesign |
-| v0.3 | Current | History store, timeline scrubber, JSON/CSV export |
-| v0.4+ | Planned | Plugin architecture, community widgets, ETW boot tracing |
+| v0.1 | Released | Hologram themes, process monitoring, search, process-tree termination, and tray graph |
+| v0.2 | Released | Startup scoring, heuristic triage, process diagnostics, and Holo-Glass redesign |
+| v0.3 | Current | Historical telemetry, timeline scrubbing, and JSON/CSV export |
+| v0.4+ | Planned | Plugin architecture, community widgets, and ETW boot tracing |
+
+---
+
+## Privacy
+
+NeuralTask is designed for local system diagnostics.
+
+- System monitoring and heuristic analysis run locally
+- Historical telemetry is stored locally when persistence is enabled
+- No cloud-based heuristic lookups or telemetry reporting
 
 ---
 
 ## License
 
-License is pending (MIT or GPLv3) and will be finalized after community discussion.
+The project is open source, with the final license (MIT or GPLv3) to be selected after community discussion. This section will be updated once the decision is made.
