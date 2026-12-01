@@ -37,11 +37,12 @@ public class SettingsViewModel : ViewModelBase, IDisposable
         get => _historyRetentionMinutes;
         set
         {
-            if (SetProperty(ref _historyRetentionMinutes, value))
+            int sanitized = SettingsValidator.SanitizeHistoryRetention(value);
+            if (SetProperty(ref _historyRetentionMinutes, sanitized))
             {
                 if (_historyStore != null)
                 {
-                    _historyStore.RetentionWindow = TimeSpan.FromMinutes(value);
+                    _historyStore.RetentionWindow = TimeSpan.FromMinutes(sanitized);
                 }
                 Persist();
                 OnPropertyChanged(nameof(IsRetention15));
@@ -228,9 +229,10 @@ public class SettingsViewModel : ViewModelBase, IDisposable
         get => _selectedIntervalMs;
         set
         {
-            if (SetProperty(ref _selectedIntervalMs, value))
+            int sanitized = SettingsValidator.SanitizeRefreshInterval(value);
+            if (SetProperty(ref _selectedIntervalMs, sanitized))
             {
-                _coordinator.SetInterval(TimeSpan.FromMilliseconds(value));
+                _coordinator.SetInterval(TimeSpan.FromMilliseconds(sanitized));
                 Persist();
                 OnPropertyChanged(nameof(IsInterval500));
                 OnPropertyChanged(nameof(IsInterval1000));
@@ -336,7 +338,8 @@ public class SettingsViewModel : ViewModelBase, IDisposable
             TrayIconMetric: _trayIconMetric,
             HeuristicSensitivity: _heuristicSensitivity,
             HistoryRetentionMinutes: _historyRetentionMinutes,
-            IsHistoryPersistenceEnabled: _isHistoryPersistenceEnabled
+            IsHistoryPersistenceEnabled: _isHistoryPersistenceEnabled,
+            SchemaVersion: AppSettings.CurrentSchemaVersion
         ));
     }
 

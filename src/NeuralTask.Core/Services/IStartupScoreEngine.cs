@@ -11,5 +11,6 @@ public interface IStartupScoreEngine
     bool IsAdministrator { get; }
     Task<IReadOnlyList<StartupEntry>> EnumerateStartupEntriesAsync(IReadOnlyList<ProcessSnapshot>? liveSnapshots = null);
     StartupScoreBreakdown CalculateScore(string entryName, string? executablePath, ProcessSnapshot? liveProcess, TimeSpan? systemUptime = null);
+    StartupOperationResult ModifyEntryStatus(StartupEntry entry, bool enable);
     bool SetEntryEnabled(StartupEntry entry, bool enable);
 }

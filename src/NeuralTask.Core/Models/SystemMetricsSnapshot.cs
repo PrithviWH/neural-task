@@ -21,5 +21,7 @@ public record SystemMetricsSnapshot(
     TimeSpan Uptime,
     double? CpuClockMhz = null,
     double? CpuPowerWatts = null,
-    double? CpuTemperatureC = null
+    double? CpuTemperatureC = null,
+    bool IsCpuPowerEstimated = false,
+    bool IsCpuTempEstimated = false
 );

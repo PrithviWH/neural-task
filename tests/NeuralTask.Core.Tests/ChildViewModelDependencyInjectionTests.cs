@@ -13,7 +13,7 @@ namespace NeuralTask.Core.Tests;
 
 public class ChildViewModelDependencyInjectionTests
 {
-    private static IServiceProvider CreateTestServiceProvider()
+    internal static IServiceProvider CreateTestServiceProvider()
     {
         var services = new ServiceCollection();
         AppHost.ConfigureServices(services);

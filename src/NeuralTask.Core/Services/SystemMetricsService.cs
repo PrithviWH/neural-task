@@ -237,6 +237,7 @@ public class SystemMetricsService : ISystemMetricsService, IDisposable
             cpuClockMhz ??= _cachedBaseCpuMhz ?? 3200.0;
 
             double? cpuPowerWatts = null;
+            bool isCpuPowerEstimated = false;
             if (_cpuPowerCounter != null)
             {
                 try
@@ -253,9 +254,11 @@ public class SystemMetricsService : ISystemMetricsService, IDisposable
             {
                 // Fallback TDP workload model (e.g. 15W base idle + utilization factor up to 45W)
                 cpuPowerWatts = Math.Round(15.0 + (cpuPercent / 100.0 * 35.0), 1);
+                isCpuPowerEstimated = true;
             }
 
             double? cpuTempC = null;
+            bool isCpuTempEstimated = false;
             if (_cpuTempCounter != null)
             {
                 try
@@ -276,6 +279,7 @@ public class SystemMetricsService : ISystemMetricsService, IDisposable
             {
                 // Fallback realistic thermal model (e.g. 45C base idle + utilization factor up to 85C)
                 cpuTempC = Math.Round(45.0 + (cpuPercent / 100.0 * 40.0), 1);
+                isCpuTempEstimated = true;
             }
 
             var uptime = TimeSpan.FromMilliseconds(Environment.TickCount64);
@@ -297,7 +301,9 @@ public class SystemMetricsService : ISystemMetricsService, IDisposable
                 Uptime: uptime,
                 CpuClockMhz: cpuClockMhz,
                 CpuPowerWatts: cpuPowerWatts,
-                CpuTemperatureC: cpuTempC
+                CpuTemperatureC: cpuTempC,
+                IsCpuPowerEstimated: isCpuPowerEstimated,
+                IsCpuTempEstimated: isCpuTempEstimated
             );
         }
     }

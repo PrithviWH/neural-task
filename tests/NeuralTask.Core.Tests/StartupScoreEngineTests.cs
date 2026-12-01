@@ -304,11 +304,11 @@ public class StartupScoreEngineTests
 
             // Both items should be present, sharing readable Name "Discord", but having distinct IDs
             Assert.Equal(2, destination.Count);
-            Assert.True(destination.ContainsKey("StartupFolderUser_Discord.exe"));
-            Assert.True(destination.ContainsKey("StartupFolderUser_Discord.lnk"));
+            Assert.True(destination.ContainsKey($"{StartupSourceType.StartupFolderCurrentUser}_Discord.exe"));
+            Assert.True(destination.ContainsKey($"{StartupSourceType.StartupFolderCurrentUser}_Discord.lnk"));
 
-            var exeEntry = destination["StartupFolderUser_Discord.exe"];
-            var lnkEntry = destination["StartupFolderUser_Discord.lnk"];
+            var exeEntry = destination[$"{StartupSourceType.StartupFolderCurrentUser}_Discord.exe"];
+            var lnkEntry = destination[$"{StartupSourceType.StartupFolderCurrentUser}_Discord.lnk"];
 
             Assert.Equal("Discord", exeEntry.Name);
             Assert.Equal("Discord", lnkEntry.Name);

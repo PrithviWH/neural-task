@@ -145,8 +145,76 @@ public class GpuTelemetrySampler : IDisposable, IAsyncDisposable
     public string DriverVersion => CurrentDevice.DriverVersion;
     public string VideoProcessor => CurrentDevice.VideoProcessor;
     public string DirectXLevel => CurrentDevice.DirectXLevel;
-    public string DisplayResolution => "1920 x 1080 @ 144Hz";
+    public string DisplayResolution => _cachedDisplayResolution ??= QueryPrimaryDisplayResolution();
     public string HardwareStatus => "Direct3D Hardware Acceleration OK";
+
+    private string? _cachedDisplayResolution;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern bool EnumDisplaySettings(string? lpszDeviceName, int iModeNum, ref DEVMODE lpDevMode);
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct DEVMODE
+    {
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string dmDeviceName;
+        public short dmSpecVersion;
+        public short dmDriverVersion;
+        public short dmSize;
+        public short dmDriverExtra;
+        public int dmFields;
+        public int dmPositionX;
+        public int dmPositionY;
+        public int dmDisplayOrientation;
+        public int dmDisplayFixedOutput;
+        public short dmColor;
+        public short dmDuplex;
+        public short dmYResolution;
+        public short dmTTOption;
+        public short dmCollate;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string dmFormName;
+        public short dmLogPixels;
+        public int dmBitsPerPel;
+        public int dmPelsWidth;
+        public int dmPelsHeight;
+        public int dmDisplayFlags;
+        public int dmDisplayFrequency;
+        public int dmICMMethod;
+        public int dmICMIntent;
+        public int dmMediaType;
+        public int dmDitherType;
+        public int dmReserved1;
+        public int dmReserved2;
+        public int dmPanningWidth;
+        public int dmPanningHeight;
+    }
+
+    private static string QueryPrimaryDisplayResolution()
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                const int ENUM_CURRENT_SETTINGS = -1;
+                var devMode = new DEVMODE
+                {
+                    dmSize = (short)System.Runtime.InteropServices.Marshal.SizeOf<DEVMODE>()
+                };
+                if (EnumDisplaySettings(null, ENUM_CURRENT_SETTINGS, ref devMode) &&
+                    devMode.dmPelsWidth > 0 && devMode.dmPelsHeight > 0)
+                {
+                    return devMode.dmDisplayFrequency > 0
+                        ? $"{devMode.dmPelsWidth} x {devMode.dmPelsHeight} @ {devMode.dmDisplayFrequency}Hz"
+                        : $"{devMode.dmPelsWidth} x {devMode.dmPelsHeight}";
+                }
+            }
+        }
+        catch
+        {
+        }
+        return "Primary Display";
+    }
 
     public void DiscoverDevices(bool force = false)
     {
@@ -221,7 +289,7 @@ public class GpuTelemetrySampler : IDisposable, IAsyncDisposable
                         ShortName: shortName,
                         DedicatedBytes: dxgi.DedicatedBytes,
                         DriverVersion: driverVersion,
-                        VideoProcessor: isNvidia ? $"{dxgi.Name} (GA106)" : dxgi.Name,
+                        VideoProcessor: dxgi.Name,
                         IsDiscrete: isDiscrete,
                         PowerTargetWatts: powerTarget,
                         BoostClockMhz: boostClock,

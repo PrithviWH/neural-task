@@ -7,9 +7,31 @@ using NeuralTask.Contracts;
 namespace NeuralTask.App.Services;
 
 /// <summary>
-/// Custom AssemblyLoadContext for isolated plugin loading.
-/// Routes contract and shared framework assemblies to the host context
-/// while loading plugin-specific dependencies from the plugin directory.
+/// Custom AssemblyLoadContext for in-process dependency isolation of extension plugins.
+/// Routes contract and shared framework assemblies to the host context while loading
+/// plugin-specific dependencies from the plugin directory.
+/// 
+/// =========================================================================================
+/// SECURITY ARCHITECTURE NOTICE:
+/// =========================================================================================
+/// AssemblyLoadContext is NOT a security boundary.
+/// 
+/// While AssemblyLoadContext provides assembly resolution isolation and collectible unloading,
+/// all code executed within this context runs IN-PROCESS with the full privileges and security
+/// context of the host process (NeuralTask.exe).
+/// 
+/// In-process plugins can:
+///   1. Access and manipulate host process memory.
+///   2. Call unmanaged Win32 APIs directly via P/Invoke.
+///   3. Reflect over internal host types and private members.
+///   4. Trigger fatal crashes or stack overflows that terminate the host process.
+/// 
+/// Consequently:
+///   - Only cryptographically verified (Trusted) or explicitly user-authorized (Approved)
+///     plugins may be loaded in-process.
+///   - For untrusted, sandboxed, or failure-isolated execution, use the Out-of-Process Plugin
+///     Host architecture (see <see cref="IPluginOutOfProcessHost"/> and <see cref="OutOfProcessPluginHost"/>).
+/// =========================================================================================
 /// </summary>
 public class PluginLoadContext : AssemblyLoadContext
 {

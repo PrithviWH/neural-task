@@ -194,10 +194,20 @@ public class DashboardIntelligenceTests
         Assert.Equal(2.0, buffer.GetMinimum());
     }
 
+    private static DashboardViewModel CreateTestDashboardViewModel()
+    {
+        return new DashboardViewModel(
+            new HistoryStore(),
+            new ExportService(),
+            GpuMetricsService.Instance,
+            StorageInfoService.Instance,
+            NetworkInfoService.Instance);
+    }
+
     [Fact]
     public void DashboardViewModel_SelectsAllFiveMetricsAndTimeRanges()
     {
-        var vm = new DashboardViewModel();
+        var vm = CreateTestDashboardViewModel();
 
         // 1. Verify default metric is Overview
         Assert.Equal("Overview", vm.SelectedMetric);
@@ -233,7 +243,7 @@ public class DashboardIntelligenceTests
     [Fact]
     public void DashboardViewModel_DisplaysTopConsumers()
     {
-        var vm = new DashboardViewModel();
+        var vm = CreateTestDashboardViewModel();
 
         var processes = new List<ProcessSnapshot>
         {
@@ -274,7 +284,7 @@ public class DashboardIntelligenceTests
     [Fact]
     public void DashboardViewModel_SectionedStatistics_DisplaysCpuAndGpuMetricsWithThresholds()
     {
-        var vm = new DashboardViewModel();
+        var vm = CreateTestDashboardViewModel();
 
         var system = new SystemMetricsSnapshot(
             CpuPercent: 78.5,

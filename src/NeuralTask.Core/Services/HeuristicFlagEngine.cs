@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using NeuralTask.Core.Common;
 using NeuralTask.Core.Models;
 
 namespace NeuralTask.Core.Services;
@@ -139,11 +140,7 @@ public class HeuristicFlagEngine : IHeuristicFlagEngine
         {
             if (!string.IsNullOrWhiteSpace(snapshot.ExecutablePath))
             {
-                var winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-                var system32 = Path.Combine(winDir, "System32");
-
-                bool inSystemDir = snapshot.ExecutablePath.StartsWith(system32, StringComparison.OrdinalIgnoreCase) ||
-                                   snapshot.ExecutablePath.StartsWith(winDir, StringComparison.OrdinalIgnoreCase);
+                bool inSystemDir = PathSecurityHelper.IsSystemDirectory(snapshot.ExecutablePath);
 
                 if (!inSystemDir)
                 {
@@ -182,16 +179,8 @@ public class HeuristicFlagEngine : IHeuristicFlagEngine
         var path = snapshot.ExecutablePath;
         if (string.IsNullOrWhiteSpace(path)) return;
 
-        var tempPath = Path.GetTempPath().TrimEnd('\\');
-        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var downloadsPath = Path.Combine(userProfile, "Downloads");
-        var appDataRoaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var appDataLocal = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-
-        // 1. Check Temp directory
-        if (path.StartsWith(tempPath, StringComparison.OrdinalIgnoreCase) ||
-            path.Contains(@"\AppData\Local\Temp", StringComparison.OrdinalIgnoreCase) ||
-            path.Contains(@"\Windows\Temp", StringComparison.OrdinalIgnoreCase))
+        // 1. Check Temp directory (boundary-aware)
+        if (PathSecurityHelper.IsTempDirectory(path))
         {
             flags.Add(new ProcessHeuristicFlag(
                 RuleId: "PATH_TEMP",
@@ -202,8 +191,8 @@ public class HeuristicFlagEngine : IHeuristicFlagEngine
             return;
         }
 
-        // 2. Check Downloads directory
-        if (!string.IsNullOrEmpty(downloadsPath) && path.StartsWith(downloadsPath, StringComparison.OrdinalIgnoreCase))
+        // 2. Check Downloads directory (boundary-aware)
+        if (PathSecurityHelper.IsDownloadsDirectory(path))
         {
             flags.Add(new ProcessHeuristicFlag(
                 RuleId: "PATH_DOWNLOADS",
@@ -214,11 +203,8 @@ public class HeuristicFlagEngine : IHeuristicFlagEngine
             return;
         }
 
-        // 3. Check AppData directory
-        bool inRoaming = !string.IsNullOrEmpty(appDataRoaming) && path.StartsWith(appDataRoaming, StringComparison.OrdinalIgnoreCase);
-        bool inLocal = !string.IsNullOrEmpty(appDataLocal) && path.StartsWith(appDataLocal, StringComparison.OrdinalIgnoreCase);
-
-        if (inRoaming || inLocal)
+        // 3. Check AppData directory (boundary-aware)
+        if (PathSecurityHelper.IsAppDataDirectory(path, out _, out _))
         {
             // Conservative False-Positive Mitigation for Developer Tools (PRD §8.4 Constraints):
             // Normal developer tools installed under AppData\Local\Programs (VS Code, Python, etc.)
@@ -306,11 +292,7 @@ public class HeuristicFlagEngine : IHeuristicFlagEngine
 
         // Core system binaries running from Windows or System32 manage handles for the entire OS;
         // their expected baseline is significantly higher than user-mode processes.
-        var winDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        bool isWindowsSystem = !string.IsNullOrEmpty(snapshot.ExecutablePath) &&
-                               !string.IsNullOrEmpty(winDir) &&
-                               (snapshot.ExecutablePath.StartsWith(Path.Combine(winDir, "System32"), StringComparison.OrdinalIgnoreCase) ||
-                                snapshot.ExecutablePath.StartsWith(winDir, StringComparison.OrdinalIgnoreCase));
+        bool isWindowsSystem = PathSecurityHelper.IsSystemDirectory(snapshot.ExecutablePath);
 
         int absoluteFloor = Sensitivity switch
         {

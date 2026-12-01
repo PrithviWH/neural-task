@@ -8,11 +8,11 @@ public partial class ConfirmKillDialog : Window
 {
     public bool IsConfirmed { get; private set; }
 
-    public ConfirmKillDialog(ProcessSnapshot target)
+    public ConfirmKillDialog(ProcessIdentity target)
     {
         InitializeComponent();
 
-        TextProcessName.Text = string.IsNullOrEmpty(target.Name) ? $"PID {target.Pid}" : target.Name;
+        TextProcessName.Text = string.IsNullOrEmpty(target.ProcessName) ? $"PID {target.Pid}" : target.ProcessName;
         TextPid.Text = $"PID: {target.Pid}";
         TextExecutablePath.Text = string.IsNullOrEmpty(target.ExecutablePath) ? "Executable path unavailable" : target.ExecutablePath;
 
@@ -23,6 +23,11 @@ public partial class ConfirmKillDialog : Window
                 DragMove();
             }
         };
+    }
+
+    public ConfirmKillDialog(ProcessSnapshot target)
+        : this(target.ToIdentity())
+    {
     }
 
     private void OnConfirmClick(object sender, RoutedEventArgs e)

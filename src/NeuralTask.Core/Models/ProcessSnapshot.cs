@@ -17,4 +17,13 @@ public record ProcessSnapshot(
     string? ExecutablePath = null,
     bool IsAccessDenied = false,
     int HandleCount = 0
-);
+)
+{
+    public ProcessIdentity Identity => ToIdentity();
+
+    public ProcessIdentity ToIdentity() => ProcessIdentity.FromSnapshot(this);
+
+    public bool Matches(ProcessSnapshot? other) => other is not null && ToIdentity().Matches(other.ToIdentity());
+
+    public bool Matches(ProcessIdentity? identity) => identity is not null && ToIdentity().Matches(identity);
+}

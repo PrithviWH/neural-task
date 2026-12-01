@@ -938,20 +938,20 @@ public class DashboardViewModel : ViewModelBase, IDisposable
     public ObservableCollection<TopProcessItemViewModel> TopGpuProcesses { get; } = new();
 
     public DashboardViewModel(
-        IHistoryStore? historyStore = null,
-        IExportService? exportService = null,
+        IHistoryStore historyStore,
+        IExportService exportService,
+        IGpuMetricsService gpuService,
+        IStorageInfoService storageService,
+        INetworkInfoService networkService,
         IHeuristicFlagEngine? heuristicEngine = null,
-        IGpuMetricsService? gpuService = null,
-        IStorageInfoService? storageService = null,
-        INetworkInfoService? networkService = null,
         IStartupScoreEngine? startupEngine = null)
     {
-        _historyStore = historyStore ?? new HistoryStore();
-        _exportService = exportService ?? new ExportService();
+        _historyStore = historyStore ?? throw new ArgumentNullException(nameof(historyStore));
+        _exportService = exportService ?? throw new ArgumentNullException(nameof(exportService));
+        _gpuService = gpuService ?? throw new ArgumentNullException(nameof(gpuService));
+        _storageService = storageService ?? throw new ArgumentNullException(nameof(storageService));
+        _networkService = networkService ?? throw new ArgumentNullException(nameof(networkService));
         _heuristicEngine = heuristicEngine;
-        _gpuService = gpuService ?? GpuMetricsService.Instance;
-        _storageService = storageService ?? StorageInfoService.Instance;
-        _networkService = networkService ?? NetworkInfoService.Instance;
         _startupEngine = startupEngine;
 
         ResumeLiveCommand = new RelayCommand(ResumeLive);
@@ -974,23 +974,45 @@ public class DashboardViewModel : ViewModelBase, IDisposable
 
     private void InitializeStaticTelemetry()
     {
-        try
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        _ = Task.Run(() =>
         {
-            var storage = _storageService.GetStorageSnapshot();
-            UpdateStorageDisplays(storage);
+            try
+            {
+                var storage = _storageService.GetStorageSnapshot();
+                var net = _networkService.GetPrimaryAdapterInfo();
+                var adapterName = _gpuService.AdapterName;
+                var isGpuSupported = _gpuService.IsSupported;
 
-            var net = _networkService.GetPrimaryAdapterInfo();
-            UpdateNetworkDisplays(net);
+                void Apply()
+                {
+                    UpdateStorageDisplays(storage);
+                    UpdateNetworkDisplays(net);
+                    GpuSubtext = adapterName;
+                    IsGpuSupported = isGpuSupported;
+                }
 
-            GpuSubtext = _gpuService.AdapterName;
-            IsGpuSupported = _gpuService.IsSupported;
-        }
-        catch
-        {
-        }
+                if (dispatcher != null && !dispatcher.CheckAccess())
+                {
+                    dispatcher.BeginInvoke((Action)Apply);
+                }
+                else
+                {
+                    Apply();
+                }
+            }
+            catch
+            {
+            }
+        });
     }
 
-    public void ApplyMetrics(IReadOnlyList<ProcessSnapshot> processes, SystemMetricsSnapshot system)
+    public void ApplyMetrics(
+        IReadOnlyList<ProcessSnapshot> processes,
+        SystemMetricsSnapshot system,
+        GpuMetricsSnapshot? gpuMetrics = null,
+        StorageMetricsSnapshot? storageMetrics = null,
+        NetworkAdapterSnapshot? networkMetrics = null)
     {
         _latestProcesses = processes;
         _latestSystemMetrics = system;
@@ -1000,22 +1022,22 @@ public class DashboardViewModel : ViewModelBase, IDisposable
         _historyStore.AddSample(_lastLiveTimestamp, system, processes);
         HasHistoricalSamples = _historyStore.SampleCount > 1;
 
-        // Sample GPU Hardware Telemetry
-        try
+        // Apply pre-sampled GPU Hardware Telemetry (never block UI thread)
+        if (gpuMetrics != null)
         {
-            _latestGpuMetrics = _gpuService.CollectSnapshot(processes);
-            if (_latestGpuMetrics != null && _latestGpuMetrics.IsSupported)
+            _latestGpuMetrics = gpuMetrics;
+            if (gpuMetrics.IsSupported)
             {
-                GpuPercent = _latestGpuMetrics.UtilizationPercent;
-                GpuDisplay = $"{_latestGpuMetrics.UtilizationPercent:F1}%";
-                GpuStatusDisplay = $"{_latestGpuMetrics.DedicatedMemoryPercent:F0}% VRAM";
-                GpuSubtext = $"{_latestGpuMetrics.AdapterName} • {_latestGpuMetrics.DedicatedMemoryUsedGb:F1}/{_latestGpuMetrics.DedicatedMemoryTotalGb:F1} GB";
+                GpuPercent = gpuMetrics.UtilizationPercent;
+                GpuDisplay = $"{gpuMetrics.UtilizationPercent:F1}%";
+                GpuStatusDisplay = $"{gpuMetrics.DedicatedMemoryPercent:F0}% VRAM";
+                GpuSubtext = $"{gpuMetrics.AdapterName} • {gpuMetrics.DedicatedMemoryUsedGb:F1}/{gpuMetrics.DedicatedMemoryTotalGb:F1} GB";
                 IsGpuSupported = true;
             }
-        }
-        catch
-        {
-            IsGpuSupported = false;
+            else
+            {
+                IsGpuSupported = false;
+            }
         }
 
         // Rolling Waveforms buffers - seed on first observation so line spans full width immediately
@@ -1046,17 +1068,14 @@ public class DashboardViewModel : ViewModelBase, IDisposable
         UptimeDisplay = $"{system.Uptime.Days}d {system.Uptime.Hours:D2}h {system.Uptime.Minutes:D2}m {system.Uptime.Seconds:D2}s";
         InstalledMemoryDisplay = $"{system.TotalMemoryBytes / (1024.0 * 1024.0 * 1024.0):F1} GB Physical RAM";
 
-        // Periodic update of Storage and Network adapter details
-        try
+        // Apply pre-sampled Storage and Network adapter details (never poll on UI thread)
+        if (storageMetrics != null)
         {
-            var storage = _storageService.GetStorageSnapshot();
-            UpdateStorageDisplays(storage);
-
-            var net = _networkService.GetPrimaryAdapterInfo();
-            UpdateNetworkDisplays(net);
+            UpdateStorageDisplays(storageMetrics);
         }
-        catch
+        if (networkMetrics != null)
         {
+            UpdateNetworkDisplays(networkMetrics);
         }
 
         // System Intelligence & Health
@@ -1089,9 +1108,13 @@ public class DashboardViewModel : ViewModelBase, IDisposable
         CpuClockMhz = system.CpuClockMhz ?? 3200.0;
         CpuClockDisplay = $"{CpuClockMhz.Value:N0} MHz";
         CpuPowerWatts = system.CpuPowerWatts ?? 35.0;
-        CpuPowerDisplay = $"{CpuPowerWatts.Value:F1} W";
+        CpuPowerDisplay = system.IsCpuPowerEstimated
+            ? $"~{CpuPowerWatts.Value:F1} W (Est.)"
+            : $"{CpuPowerWatts.Value:F1} W";
         CpuTemperatureC = system.CpuTemperatureC ?? 55.0;
-        CpuTemperatureDisplay = $"{CpuTemperatureC.Value:F1} °C";
+        CpuTemperatureDisplay = system.IsCpuTempEstimated
+            ? $"~{CpuTemperatureC.Value:F1} °C (Est.)"
+            : $"{CpuTemperatureC.Value:F1} °C";
         CpuTemperatureColor = CpuTemperatureC.Value >= 85.0 ? "#EF4444" : (CpuTemperatureC.Value >= 75.0 ? "#F59E0B" : "#4ADE80");
         CpuUtilizationDisplay = $"{system.CpuPercent:F1}%";
         CpuUtilizationColor = system.CpuPercent >= 90.0 ? "#EF4444" : (system.CpuPercent >= 80.0 ? "#F59E0B" : "#8389FF");
@@ -1402,7 +1425,7 @@ public class DashboardViewModel : ViewModelBase, IDisposable
 
         if (_latestSystemMetrics != null)
         {
-            ApplyMetrics(_latestProcesses, _latestSystemMetrics);
+            ApplyMetrics(_latestProcesses, _latestSystemMetrics, _latestGpuMetrics);
         }
     }
 

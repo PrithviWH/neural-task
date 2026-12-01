@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Runtime.InteropServices;
 using NeuralTask.Core.Common;
+using NeuralTask.Core.Models;
 
 namespace NeuralTask.Core.Services;
 
@@ -11,23 +12,26 @@ namespace NeuralTask.Core.Services;
 /// and CryptCATAdmin catalog signature verification.
 /// Runs 100% offline with zero network CRL lookups per PRD §7 security requirements.
 /// Evaluates both embedded Authenticode signatures and Windows Security Catalog signatures.
-/// Strictly fails closed: never assumes an executable is signed based on its file path.
+/// Uses a bounded LRU cache keyed by immutable <see cref="FileIdentity"/> to prevent stale
+/// verification results for modified or replaced binaries, with deterministic unmanaged memory cleanup.
 /// </summary>
 public class AuthenticodeSignatureVerifier : ISignatureVerifier
 {
     public static readonly AuthenticodeSignatureVerifier Instance = new();
 
     public const int DefaultCacheCapacity = 500;
-    private readonly BoundedLruCache<string, SignatureCacheEntry> _cache;
+    private readonly BoundedLruCache<FileIdentity, SignatureStatus> _cache;
+    private readonly ConcurrentDictionary<FileIdentity, Lazy<SignatureStatus>> _pendingVerifications = new();
 
     public int CacheCount => _cache.Count;
     public int CacheCapacity => _cache.MaxCapacity;
 
-    public sealed record SignatureCacheEntry(SignatureStatus Status, DateTime LastWriteTimeUtc, long FileLength);
-
-    public AuthenticodeSignatureVerifier(int cacheCapacity = DefaultCacheCapacity)
+    public AuthenticodeSignatureVerifier(int cacheCapacity = DefaultCacheCapacity, TimeSpan? cacheExpirationTtl = null)
     {
-        _cache = new BoundedLruCache<string, SignatureCacheEntry>(cacheCapacity, StringComparer.OrdinalIgnoreCase);
+        _cache = new BoundedLruCache<FileIdentity, SignatureStatus>(
+            maxCapacity: cacheCapacity,
+            comparer: EqualityComparer<FileIdentity>.Default,
+            expirationTtl: cacheExpirationTtl ?? TimeSpan.FromHours(1));
     }
 
     private static readonly Guid ActionGenericVerifyV2 = new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
@@ -47,7 +51,7 @@ public class AuthenticodeSignatureVerifier : ISignatureVerifier
     private const int TRUST_E_ACTION_UNKNOWN = unchecked((int)0x800B0002);
     private const int TRUST_E_SUBJECT_FORM_UNKNOWN = unchecked((int)0x800B0003);
     private const int TRUST_E_SUBJECT_NOT_TRUSTED = unchecked((int)0x800B0004);
-    private const int TRUST_E_BAD_DIGEST = unchecked((int)0x80096010); // Standard WinError.h 0x80096010
+    private const int TRUST_E_BAD_DIGEST = unchecked((int)0x80096010);
     private const int TRUST_E_CERT_SIGNATURE = unchecked((int)0x80096004);
     private const int CERT_E_REVOKED = unchecked((int)0x800B010C);
     private const int CRYPT_E_REVOKED = unchecked((int)0x80092010);
@@ -171,6 +175,52 @@ public class AuthenticodeSignatureVerifier : ISignatureVerifier
     private const uint FILE_SHARE_WRITE = 0x00000002;
     private const uint OPEN_EXISTING = 3;
 
+    /// <summary>
+    /// Safe RAII wrapper for unmanaged structures allocated on the unmanaged heap.
+    /// Calls <see cref="Marshal.DestroyStructure{T}"/> before <see cref="Marshal.FreeHGlobal"/>
+    /// to deterministically destroy marshaled reference fields (e.g. LPWStr).
+    /// </summary>
+    private readonly struct SafeHGlobalStructure<T> : IDisposable where T : struct
+    {
+        public IntPtr Pointer { get; }
+
+        public SafeHGlobalStructure(T structure)
+        {
+            Pointer = Marshal.AllocHGlobal(Marshal.SizeOf<T>());
+            Marshal.StructureToPtr(structure, Pointer, false);
+        }
+
+        public void Dispose()
+        {
+            if (Pointer != IntPtr.Zero)
+            {
+                Marshal.DestroyStructure<T>(Pointer);
+                Marshal.FreeHGlobal(Pointer);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Safe RAII wrapper for raw unmanaged memory buffers.
+    /// </summary>
+    private readonly struct SafeHGlobalBuffer : IDisposable
+    {
+        public IntPtr Pointer { get; }
+
+        public SafeHGlobalBuffer(int byteCount)
+        {
+            Pointer = Marshal.AllocHGlobal(byteCount);
+        }
+
+        public void Dispose()
+        {
+            if (Pointer != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(Pointer);
+            }
+        }
+    }
+
     public SignatureStatus VerifySignature(string? filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))
@@ -180,26 +230,39 @@ public class AuthenticodeSignatureVerifier : ISignatureVerifier
 
         try
         {
-            if (!File.Exists(filePath))
+            var identity = FileIdentity.FromPath(filePath);
+            if (identity == null)
             {
                 return SignatureStatus.Unknown;
             }
 
-            var lastWrite = File.GetLastWriteTimeUtc(filePath);
-            var fileLength = new FileInfo(filePath).Length;
-
-            if (_cache.TryGetValue(filePath, out var cached) && cached != null)
+            if (_cache.TryGetValue(identity, out var cachedStatus))
             {
-                // Invalidate cache if file timestamp or length changed on disk
-                if (cached.LastWriteTimeUtc == lastWrite && cached.FileLength == fileLength)
-                {
-                    return cached.Status;
-                }
+                return cachedStatus;
             }
 
-            var status = VerifySignatureDirect(filePath);
-            _cache.Set(filePath, new SignatureCacheEntry(status, lastWrite, fileLength));
-            return status;
+            // Deduplicate concurrent verification requests for the same FileIdentity
+            var lazy = _pendingVerifications.GetOrAdd(identity, id => new Lazy<SignatureStatus>(() =>
+            {
+                return VerifySignatureDirect(id.NormalizedFullPath);
+            }));
+
+            try
+            {
+                var status = lazy.Value;
+
+                // Never cache failed/transient verification errors as permanent current results
+                if (status != SignatureStatus.Unknown)
+                {
+                    _cache.Set(identity, status);
+                }
+
+                return status;
+            }
+            finally
+            {
+                _pendingVerifications.TryRemove(identity, out _);
+            }
         }
         catch
         {
@@ -253,35 +316,27 @@ public class AuthenticodeSignatureVerifier : ISignatureVerifier
             pgKnownSubject = IntPtr.Zero
         };
 
-        var pFileInfo = Marshal.AllocHGlobal(Marshal.SizeOf<WINTRUST_FILE_INFO>());
-        try
-        {
-            Marshal.StructureToPtr(fileInfo, pFileInfo, false);
+        using var pFileInfo = new SafeHGlobalStructure<WINTRUST_FILE_INFO>(fileInfo);
 
-            var winTrustData = new WINTRUST_DATA
-            {
-                cbStruct = (uint)Marshal.SizeOf<WINTRUST_DATA>(),
-                pPolicyCallbackData = IntPtr.Zero,
-                pSIPClientData = IntPtr.Zero,
-                dwUIChoice = WTD_UI_NONE,
-                fdwRevocationChecks = WTD_REVOKE_NONE,
-                dwUnionChoice = WTD_CHOICE_FILE,
-                pChoiceData = pFileInfo,
-                dwStateAction = WTD_STATEACTION_IGNORE,
-                hWVTStateData = IntPtr.Zero,
-                pwszURLReference = IntPtr.Zero,
-                dwProvFlags = WTD_REVOCATION_CHECK_NONE | WTD_CACHE_ONLY_URL_RETRIEVAL,
-                dwUIContext = 0,
-                pSignatureSettings = IntPtr.Zero
-            };
-
-            int hr = WinVerifyTrust(IntPtr.Zero, ActionGenericVerifyV2, ref winTrustData);
-            return EvaluateTrustHResult(hr);
-        }
-        finally
+        var winTrustData = new WINTRUST_DATA
         {
-            Marshal.FreeHGlobal(pFileInfo);
-        }
+            cbStruct = (uint)Marshal.SizeOf<WINTRUST_DATA>(),
+            pPolicyCallbackData = IntPtr.Zero,
+            pSIPClientData = IntPtr.Zero,
+            dwUIChoice = WTD_UI_NONE,
+            fdwRevocationChecks = WTD_REVOKE_NONE,
+            dwUnionChoice = WTD_CHOICE_FILE,
+            pChoiceData = pFileInfo.Pointer,
+            dwStateAction = WTD_STATEACTION_IGNORE,
+            hWVTStateData = IntPtr.Zero,
+            pwszURLReference = IntPtr.Zero,
+            dwProvFlags = WTD_REVOCATION_CHECK_NONE | WTD_CACHE_ONLY_URL_RETRIEVAL,
+            dwUIContext = 0,
+            pSignatureSettings = IntPtr.Zero
+        };
+
+        int hr = WinVerifyTrust(IntPtr.Zero, ActionGenericVerifyV2, ref winTrustData);
+        return EvaluateTrustHResult(hr);
     }
 
     private SignatureStatus VerifyCatalogSignature(string filePath)
@@ -324,21 +379,19 @@ public class AuthenticodeSignatureVerifier : ISignatureVerifier
 
                 string memberTag = BitConverter.ToString(pbHash).Replace("-", "");
 
-                IntPtr pHash = Marshal.AllocHGlobal((int)cbHash);
+                using var pHash = new SafeHGlobalBuffer((int)cbHash);
+                Marshal.Copy(pbHash, 0, pHash.Pointer, (int)cbHash);
+
+                IntPtr hPrevCatInfo = IntPtr.Zero;
+                IntPtr hCatInfo = IntPtr.Zero;
+                bool anyInvalidOrRevoked = false;
+
                 try
                 {
-                    Marshal.Copy(pbHash, 0, pHash, (int)cbHash);
-
-                    IntPtr hPrevCatInfo = IntPtr.Zero;
-                    IntPtr hCatInfo = IntPtr.Zero;
-                    bool anyInvalidOrRevoked = false;
-
                     // Windows CryptCATAdmin catalog enumeration:
                     // Passing ref hPrevCatInfo causes CryptCATAdminEnumCatalogFromHash to advance and internally
                     // release the previous catalog context handle. When enumeration finishes (returns NULL),
                     // the last catalog context is released automatically by the Win32 function.
-                    // If the loop terminates early (e.g. upon finding a valid signed catalog), the current active
-                    // hCatInfo must be explicitly released via CryptCATAdminReleaseCatalogContext.
                     while ((hCatInfo = CryptCATAdminEnumCatalogFromHash(hCatAdmin, pbHash, cbHash, 0, ref hPrevCatInfo)) != IntPtr.Zero)
                     {
                         hPrevCatInfo = hCatInfo; // Advance pointer for next iteration
@@ -357,65 +410,56 @@ public class AuthenticodeSignatureVerifier : ISignatureVerifier
                             pcwszMemberTag = memberTag,
                             pcwszMemberFilePath = filePath,
                             hMemberFile = hFile,
-                            pbCalculatedHash = pHash,
+                            pbCalculatedHash = pHash.Pointer,
                             cbCalculatedHash = cbHash,
                             pcCatalogContext = IntPtr.Zero,
                             hCatAdmin = hCatAdmin
                         };
 
-                        IntPtr pWtc = Marshal.AllocHGlobal(Marshal.SizeOf<WINTRUST_CATALOG_INFO>());
-                        try
+                        using var pWtc = new SafeHGlobalStructure<WINTRUST_CATALOG_INFO>(wtc);
+
+                        var wtd = new WINTRUST_DATA
                         {
-                            Marshal.StructureToPtr(wtc, pWtc, false);
+                            cbStruct = (uint)Marshal.SizeOf<WINTRUST_DATA>(),
+                            pPolicyCallbackData = IntPtr.Zero,
+                            pSIPClientData = IntPtr.Zero,
+                            dwUIChoice = WTD_UI_NONE,
+                            fdwRevocationChecks = WTD_REVOKE_NONE,
+                            dwUnionChoice = WTD_CHOICE_CATALOG,
+                            pChoiceData = pWtc.Pointer,
+                            dwStateAction = WTD_STATEACTION_IGNORE,
+                            hWVTStateData = IntPtr.Zero,
+                            pwszURLReference = IntPtr.Zero,
+                            dwProvFlags = WTD_REVOCATION_CHECK_NONE | WTD_CACHE_ONLY_URL_RETRIEVAL,
+                            dwUIContext = 0,
+                            pSignatureSettings = IntPtr.Zero
+                        };
 
-                            var wtd = new WINTRUST_DATA
-                            {
-                                cbStruct = (uint)Marshal.SizeOf<WINTRUST_DATA>(),
-                                pPolicyCallbackData = IntPtr.Zero,
-                                pSIPClientData = IntPtr.Zero,
-                                dwUIChoice = WTD_UI_NONE,
-                                fdwRevocationChecks = WTD_REVOKE_NONE,
-                                dwUnionChoice = WTD_CHOICE_CATALOG,
-                                pChoiceData = pWtc,
-                                dwStateAction = WTD_STATEACTION_IGNORE,
-                                hWVTStateData = IntPtr.Zero,
-                                pwszURLReference = IntPtr.Zero,
-                                dwProvFlags = WTD_REVOCATION_CHECK_NONE | WTD_CACHE_ONLY_URL_RETRIEVAL,
-                                dwUIContext = 0,
-                                pSignatureSettings = IntPtr.Zero
-                            };
+                        int hr = WinVerifyTrust(IntPtr.Zero, ActionGenericVerifyV2, ref wtd);
+                        var status = EvaluateTrustHResult(hr);
 
-                            int hr = WinVerifyTrust(IntPtr.Zero, ActionGenericVerifyV2, ref wtd);
-                            var status = EvaluateTrustHResult(hr);
-
-                            if (status == SignatureStatus.Signed)
-                            {
-                                // Release the currently active catalog context before returning
-                                CryptCATAdminReleaseCatalogContext(hCatAdmin, hCatInfo, 0);
-                                return SignatureStatus.Signed;
-                            }
-
-                            if (status == SignatureStatus.InvalidOrRevoked)
-                            {
-                                anyInvalidOrRevoked = true;
-                            }
+                        if (status == SignatureStatus.Signed)
+                        {
+                            // Release the currently active catalog context before returning
+                            CryptCATAdminReleaseCatalogContext(hCatAdmin, hCatInfo, 0);
+                            hPrevCatInfo = IntPtr.Zero; // Prevent double-release in finally
+                            return SignatureStatus.Signed;
                         }
-                        finally
+
+                        if (status == SignatureStatus.InvalidOrRevoked)
                         {
-                            Marshal.FreeHGlobal(pWtc);
+                            anyInvalidOrRevoked = true;
                         }
                     }
 
-                    if (anyInvalidOrRevoked)
-                    {
-                        return SignatureStatus.InvalidOrRevoked;
-                    }
-
-                    return SignatureStatus.Unsigned;
+                    return anyInvalidOrRevoked ? SignatureStatus.InvalidOrRevoked : SignatureStatus.Unsigned;
                 }
                 finally
                 {
-                    Marshal.FreeHGlobal(pHash);
+                    if (hPrevCatInfo != IntPtr.Zero)
+                    {
+                        CryptCATAdminReleaseCatalogContext(hCatAdmin, hPrevCatInfo, 0);
+                    }
                 }
             }
             finally
@@ -447,5 +491,24 @@ public class AuthenticodeSignatureVerifier : ISignatureVerifier
         }
 
         return SignatureStatus.Unsigned;
+    }
+
+    /// <summary>
+    /// Invalidates all cached entries or a specific file entry.
+    /// </summary>
+    public void InvalidateCache(string? filePath = null)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+        {
+            _cache.Clear();
+        }
+        else
+        {
+            var identity = FileIdentity.FromPath(filePath);
+            if (identity != null)
+            {
+                _cache.Remove(identity);
+            }
+        }
     }
 }

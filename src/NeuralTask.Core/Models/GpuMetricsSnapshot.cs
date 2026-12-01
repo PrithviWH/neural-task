@@ -16,7 +16,10 @@ public record GpuMetricsSnapshot(
     double? PowerWatts = null,
     double? TemperatureC = null,
     double? VoltageV = null,
-    double? MemoryClockMhz = null
+    double? MemoryClockMhz = null,
+    bool IsClockEstimated = false,
+    bool IsPowerEstimated = false,
+    bool IsTemperatureEstimated = false
 )
 {
     public double DedicatedMemoryUsedGb => Math.Round(DedicatedMemoryUsedBytes / (1024.0 * 1024.0 * 1024.0), 1);

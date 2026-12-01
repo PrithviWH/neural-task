@@ -38,30 +38,29 @@ public partial class MainWindow : FluentWindow
 
     public MainWindowViewModel ViewModel { get; }
 
-    public MainWindow(MainWindowViewModel? viewModel = null, IAppShutdownCoordinator? shutdownCoordinator = null)
+    public MainWindow() : this(
+        AppHost.Services.GetRequiredService<MainWindowViewModel>(),
+        AppHost.Services.GetRequiredService<IAppShutdownCoordinator>())
+    {
+    }
+
+    public MainWindow(MainWindowViewModel viewModel, IAppShutdownCoordinator shutdownCoordinator)
     {
         InitializeComponent();
 
-        ViewModel = viewModel ?? AppHost.Services.GetRequiredService<MainWindowViewModel>();
+        ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        _shutdownCoordinator = shutdownCoordinator ?? throw new ArgumentNullException(nameof(shutdownCoordinator));
         DataContext = ViewModel;
 
-        var historyStore = AppHost.Services.GetService<NeuralTask.Core.Services.IHistoryStore>();
-        var settingsService = AppHost.Services.GetRequiredService<ISettingsService>();
-
-        _shutdownCoordinator = shutdownCoordinator ?? new AppShutdownCoordinator(
-            settingsService,
-            historyStore,
-            ViewModel,
-            historyLoadTaskProvider: () => App.HistoryLoadTask,
-            closeAction: () =>
+        _shutdownCoordinator.SetCloseAction(() =>
+        {
+            _isExplicitExit = true;
+            Dispatcher.Invoke(() =>
             {
-                _isExplicitExit = true;
-                Dispatcher.Invoke(() =>
-                {
-                    Close();
-                    Application.Current?.Shutdown(0);
-                });
+                Close();
+                Application.Current?.Shutdown(0);
             });
+        });
 
         ViewDashboard.DataContext = ViewModel.Dashboard;
         ViewProcesses.DataContext = ViewModel.ProcessList;
@@ -237,30 +236,41 @@ public partial class MainWindow : FluentWindow
 
         var activeBg = (Brush)FindResource("BrushAccentPrimarySoft");
         var activeText = (Brush)FindResource("BrushAccentPrimary");
+        var activeBorder = (Brush)FindResource("BrushBorderStrong");
         var inactiveText = (Brush)FindResource("BrushTextSecondary");
 
         // Reset plugin indicators
         foreach (var item in _pluginNavItems)
         {
             item.NavBorder.Background = Brushes.Transparent;
+            item.NavBorder.BorderBrush = Brushes.Transparent;
+            item.NavBorder.BorderThickness = new Thickness(0);
             item.Icon.Stroke = inactiveText;
             item.Label.Foreground = inactiveText;
         }
 
         // Apply Clarity tab highlighting
         BorderDashboard.Background = index == 0 ? activeBg : Brushes.Transparent;
+        BorderDashboard.BorderBrush = index == 0 ? activeBorder : Brushes.Transparent;
+        BorderDashboard.BorderThickness = new Thickness(index == 0 ? 1 : 0);
         IconDashboard.Stroke = index == 0 ? activeText : inactiveText;
         LabelDashboard.Foreground = index == 0 ? activeText : inactiveText;
 
         BorderProcesses.Background = index == 1 ? activeBg : Brushes.Transparent;
+        BorderProcesses.BorderBrush = index == 1 ? activeBorder : Brushes.Transparent;
+        BorderProcesses.BorderThickness = new Thickness(index == 1 ? 1 : 0);
         IconProcesses.Stroke = index == 1 ? activeText : inactiveText;
         LabelProcesses.Foreground = index == 1 ? activeText : inactiveText;
 
         BorderStartup.Background = index == 2 ? activeBg : Brushes.Transparent;
+        BorderStartup.BorderBrush = index == 2 ? activeBorder : Brushes.Transparent;
+        BorderStartup.BorderThickness = new Thickness(index == 2 ? 1 : 0);
         IconStartup.Stroke = index == 2 ? activeText : inactiveText;
         LabelStartup.Foreground = index == 2 ? activeText : inactiveText;
 
         BorderSettings.Background = index == 3 ? activeBg : Brushes.Transparent;
+        BorderSettings.BorderBrush = index == 3 ? activeBorder : Brushes.Transparent;
+        BorderSettings.BorderThickness = new Thickness(index == 3 ? 1 : 0);
         IconSettings.Stroke = index == 3 ? activeText : inactiveText;
         LabelSettings.Foreground = index == 3 ? activeText : inactiveText;
 
@@ -275,22 +285,31 @@ public partial class MainWindow : FluentWindow
 
         var activeBg = (Brush)FindResource("BrushAccentPrimarySoft");
         var activeText = (Brush)FindResource("BrushAccentPrimary");
+        var activeBorder = (Brush)FindResource("BrushBorderStrong");
         var inactiveText = (Brush)FindResource("BrushTextSecondary");
 
         // Reset built-in tabs
         BorderDashboard.Background = Brushes.Transparent;
+        BorderDashboard.BorderBrush = Brushes.Transparent;
+        BorderDashboard.BorderThickness = new Thickness(0);
         IconDashboard.Stroke = inactiveText;
         LabelDashboard.Foreground = inactiveText;
 
         BorderProcesses.Background = Brushes.Transparent;
+        BorderProcesses.BorderBrush = Brushes.Transparent;
+        BorderProcesses.BorderThickness = new Thickness(0);
         IconProcesses.Stroke = inactiveText;
         LabelProcesses.Foreground = inactiveText;
 
         BorderStartup.Background = Brushes.Transparent;
+        BorderStartup.BorderBrush = Brushes.Transparent;
+        BorderStartup.BorderThickness = new Thickness(0);
         IconStartup.Stroke = inactiveText;
         LabelStartup.Foreground = inactiveText;
 
         BorderSettings.Background = Brushes.Transparent;
+        BorderSettings.BorderBrush = Brushes.Transparent;
+        BorderSettings.BorderThickness = new Thickness(0);
         IconSettings.Stroke = inactiveText;
         LabelSettings.Foreground = inactiveText;
 
@@ -299,6 +318,8 @@ public partial class MainWindow : FluentWindow
         {
             bool isSelected = item.Panel == panel;
             item.NavBorder.Background = isSelected ? activeBg : Brushes.Transparent;
+            item.NavBorder.BorderBrush = isSelected ? activeBorder : Brushes.Transparent;
+            item.NavBorder.BorderThickness = new Thickness(isSelected ? 1 : 0);
             item.Icon.Stroke = isSelected ? activeText : inactiveText;
             item.Label.Foreground = isSelected ? activeText : inactiveText;
         }

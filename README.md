@@ -131,10 +131,28 @@ The `StartupScoreEngine` aggregates and deduplicates startup hooks across:
 * **Binary Flag Integration:** Enable/disable states are managed directly in Windows' native binary format at `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run` and `HKLM\...` (`0x02` enabled, `0x03` disabled), maintaining 100% interoperability with Windows Task Manager without deleting registry entries.
 * **Privilege & Elevation Handling (PRD §7):** NeuralTask operates smoothly under standard user privileges. Modifying machine-wide entries (HKLM) triggers a non-alarming administrative banner with a one-click **"RELAUNCH AS ADMIN"** action (`runas`).
 
-### 4. Technical Architecture: v0.2 Fallback vs. Future ETW Boot Trace (PRD §11)
-Per the explicit fallback in **PRD §11 (Technical Risks)**:
-* In **v0.2**, startup impact is computed via active process correlation, uptime boot timing, and CPU/IO sampling measurement.
-* A future **v0.3** upgrade will incorporate an optional offline `Microsoft-Windows-Kernel-Process` ETW session across reboots for kernel-exact boot trace metrics.
+### 4. Technical Architecture: Provenance, Confidence & Measurement Limitations (PRD §11)
+Per the explicit fallback in **PRD §11 (Technical Risks)** and telemetry transparency guardrails:
+* **Measurement Provenance & Origin Model:**
+  * **`Measured` (`StartupScoreOrigin.Measured`):** Authoritative kernel-exact telemetry recorded via ETW (`Microsoft-Windows-Kernel-Process`) across system boots.
+  * **`Estimated` (`StartupScoreOrigin.Estimated`):** Process telemetry derived from active runtime sampling (correlated live process during post-boot window) or static binary footprint heuristics.
+  * **`Unavailable` (`StartupScoreOrigin.Unavailable`):** Target executable cannot be located or resolved.
+* **Confidence Levels (`StartupScoreConfidence`):**
+  * **High:** Multi-sample kernel ETW session metrics.
+  * **Medium:** Correlated live process sampled during the post-logon boot window.
+  * **Low:** Static executable footprint heuristics (PE binary size, framework signature, execution directory).
+  * **None:** Target unresolvable or inaccessible.
+* **Honest Telemetry & Non-Fabrication Invariant:**
+  * NeuralTask **never fabricates** precise-looking boot duration (e.g., `28.0s`) or storage I/O numbers (e.g., `81.1 MB`) for offline or unmeasured startup applications.
+  * Unmeasured offline items display metrics as `"— (Estimated)"` in the HUD and UI drawers, accompanied by the explicit scoring methodology (`Static Footprint Heuristic` or `Live Process Telemetry Sampling (Non-ETW)`) and an inspectable list of plain-English contributing factors.
+* **Future ETW Boot Trace (v0.3):**
+  * A future **v0.3** upgrade will incorporate an optional offline `Microsoft-Windows-Kernel-Process` ETW session across reboots for kernel-exact boot trace metrics, promoting scores to `Measured` with `High` confidence.
+
+### 5. Boundary-Aware Path Security (`PathSecurityHelper`)
+All path classifications and containment checks in NeuralTask use boundary-aware path normalization:
+* **No Raw Prefix Matching:** Directory containment checks strictly enforce path separators (e.g., `C:\WindowsMalware` is never treated as a child of `C:\Windows`, and `C:\UsersBackup` is never treated as a child of `C:\Users`).
+* **Canonical Path Normalization:** Resolves relative segments (`..`), expands environment variables (`%TEMP%`, `%APPDATA%`), strips surrounding quotes, handles case insensitivity, and normalizes trailing separators.
+* **Excluded System Locations:** `C:\Windows\Temp` is explicitly excluded from system directory trust policies despite residing inside the Windows root folder.
 
 ---
 

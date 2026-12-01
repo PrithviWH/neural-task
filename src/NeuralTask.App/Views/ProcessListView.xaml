@@ -237,10 +237,10 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}" />
             <Setter Property="FontFamily" Value="{DynamicResource FontFamilyUI}" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="11.5" />
             <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="Margin" Value="0,0,4,0" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Margin" Value="0,0,2,0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
@@ -267,7 +267,7 @@
 
         <!-- Clarity GridView Column Header Style with Drag Gripper & Sorting -->
         <Style x:Key="ClarityGridViewColumnHeader" TargetType="GridViewColumnHeader">
-            <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+            <Setter Property="Background" Value="{DynamicResource BrushHeaderBackground}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BrushBorderSubtle}" />
             <Setter Property="BorderThickness" Value="0,0,0,1" />
             <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}" />
@@ -303,7 +303,7 @@
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
+                                <Setter Property="Background" Value="{DynamicResource BrushSurfaceSubtle}" />
                                 <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
@@ -356,7 +356,7 @@
                                VerticalAlignment="Center" />
 
                     <!-- Filter Category Pill Switcher -->
-                    <Border Background="{DynamicResource BrushSurfaceRaised}"
+                    <Border Background="{DynamicResource BrushSurfaceSubtle}"
                             BorderBrush="{DynamicResource BrushBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="8"
@@ -474,7 +474,7 @@
                             AutomationProperties.Name="End task">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource IconKillGeometry}"
-                                  Stroke="#FFFFFFFF"
+                                  Stroke="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
                                   StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                   Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center" />
                             <TextBlock Text="End Task" VerticalAlignment="Center" />
@@ -495,13 +495,12 @@
 
             <!-- Search Bar Input with Clear Button -->
             <Border Grid.Column="0"
-                    Background="{DynamicResource BrushSurface}"
+                    Background="{DynamicResource BrushSearchBackground}"
                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1"
                     CornerRadius="8"
-                    Padding="10,6"
-                    Margin="0,0,12,0"
-                    Effect="{StaticResource ClarityCardShadow}">
+                    Padding="12,7"
+                    Margin="0,0,12,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -576,11 +575,11 @@
 
             <!-- Compact Anomaly Triage Pill -->
             <Border Grid.Column="1"
-                    Background="{DynamicResource BrushSurface}"
-                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                    Background="{DynamicResource BrushBadgeBackground}"
+                    BorderBrush="{DynamicResource BrushBadgeBorder}"
                     BorderThickness="1"
                     CornerRadius="8"
-                    Padding="10,6"
+                    Padding="12,7"
                     VerticalAlignment="Center"
                     ToolTipService.ShowDuration="15000">
                 <Border.ToolTip>
@@ -1103,14 +1102,8 @@
 
                     <!-- Subtle Pulse Shimmer Overlay -->
                     <Canvas x:Name="ScannerSweepCanvas" IsHitTestVisible="False" ClipToBounds="True">
-                        <Rectangle x:Name="ScannerBeam" Height="2" Width="1200" Opacity="0">
-                            <Rectangle.Fill>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#005B61F1" Offset="0" />
-                                    <GradientStop Color="{DynamicResource ColorAccentPrimary}" Offset="0.5" />
-                                    <GradientStop Color="#005B61F1" Offset="1" />
-                                </LinearGradientBrush>
-                            </Rectangle.Fill>
+                        <Rectangle x:Name="ScannerBeam" Height="2" Width="1200" Opacity="0"
+                                   Fill="{DynamicResource BrushScannerBeam}">
                             <Rectangle.RenderTransform>
                                 <TranslateTransform x:Name="ScannerTransform" X="0" Y="0" />
                             </Rectangle.RenderTransform>
@@ -1249,7 +1242,7 @@
                                   Padding="0,0,4,0">
                         <StackPanel>
                             <!-- 2. STATUS & TELEMETRY PULSE BAR -->
-                            <Border Background="{DynamicResource BrushSurfaceRaised}"
+                            <Border Background="{DynamicResource BrushSurfaceSubtle}"
                                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="8"
@@ -1309,7 +1302,7 @@
 
                                 <!-- CPU HUD Tile -->
                                 <Border Grid.Row="0" Grid.Column="0"
-                                        Background="{DynamicResource BrushSurfaceRaised}"
+                                        Background="{DynamicResource BrushSurfaceSubtle}"
                                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                                         BorderThickness="1"
                                         CornerRadius="8"
@@ -1347,7 +1340,7 @@
 
                                 <!-- Memory HUD Tile (Teal - System Mapping) -->
                                 <Border Grid.Row="0" Grid.Column="2"
-                                        Background="{DynamicResource BrushSurfaceRaised}"
+                                        Background="{DynamicResource BrushSurfaceSubtle}"
                                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                                         BorderThickness="1"
                                         CornerRadius="8"
@@ -1385,7 +1378,7 @@
 
                                 <!-- Disk I/O HUD Tile (Amber - System Mapping) -->
                                 <Border Grid.Row="2" Grid.Column="0"
-                                        Background="{DynamicResource BrushSurfaceRaised}"
+                                        Background="{DynamicResource BrushSurfaceSubtle}"
                                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                                         BorderThickness="1"
                                         CornerRadius="8"
@@ -1423,7 +1416,7 @@
 
                                 <!-- Start Time / Timeline Tile -->
                                 <Border Grid.Row="2" Grid.Column="2"
-                                        Background="{DynamicResource BrushSurfaceRaised}"
+                                        Background="{DynamicResource BrushSurfaceSubtle}"
                                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                                         BorderThickness="1"
                                         CornerRadius="8"
@@ -1462,7 +1455,7 @@
                             </Grid>
 
                             <!-- 4. SECURITY & AUTHENTICODE SIGNATURE CARD -->
-                            <Border Background="{DynamicResource BrushSurfaceRaised}"
+                            <Border Background="{DynamicResource BrushSurfaceSubtle}"
                                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="8"
@@ -1514,7 +1507,7 @@
                             </Border>
 
                             <!-- 5. SHA-256 HASH WITH 1-CLICK COPY -->
-                            <Border Background="{DynamicResource BrushSurfaceRaised}"
+                            <Border Background="{DynamicResource BrushSurfaceSubtle}"
                                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="8"
@@ -1563,7 +1556,7 @@
                             </Border>
 
                             <!-- 6. EXECUTABLE PATH -->
-                            <Border Background="{DynamicResource BrushSurfaceRaised}"
+                            <Border Background="{DynamicResource BrushSurfaceSubtle}"
                                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="8"
@@ -1631,7 +1624,7 @@
                             </Border>
 
                             <!-- 7. COMMAND LINE ARGUMENTS (MASKED) -->
-                            <Border Background="{DynamicResource BrushSurfaceRaised}"
+                            <Border Background="{DynamicResource BrushSurfaceSubtle}"
                                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                                     BorderThickness="1"
                                     CornerRadius="8"
@@ -1721,7 +1714,7 @@
                                     ToolTip="Terminate selected process (Del)">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Data="{StaticResource IconKillGeometry}"
-                                          Stroke="#FFFFFFFF"
+                                          Stroke="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
                                           StrokeThickness="1.5"
                                           Width="12" Height="12" Stretch="Uniform"
                                           Margin="0,0,6,0" VerticalAlignment="Center" />
@@ -1804,7 +1797,7 @@
                                         IsEnabled="False">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Data="{StaticResource IconKillGeometry}"
-                                              Stroke="#FFFFFFFF"
+                                              Stroke="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}"
                                               StrokeThickness="1.5"
                                               Width="12" Height="12" Stretch="Uniform"
                                               Margin="0,0,6,0" VerticalAlignment="Center" />

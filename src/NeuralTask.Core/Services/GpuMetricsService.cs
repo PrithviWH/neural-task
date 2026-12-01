@@ -31,6 +31,16 @@ public class GpuMetricsService : IGpuMetricsService, IDisposable
     private readonly TimeSpan _rediscoveryCooldown = TimeSpan.FromSeconds(10);
     private int _consecutiveFailures = 0;
 
+    // Async cached nvidia-smi sensor readings to avoid blocking CollectSnapshot
+    private double? _cachedNvidiaCoreClockMhz;
+    private double? _cachedNvidiaPowerWatts;
+    private double? _cachedNvidiaTempC;
+    private double? _cachedNvidiaMemClockMhz;
+    private double? _cachedNvidiaUtilPercent;
+    private DateTime _lastNvidiaSmiPollUtc = DateTime.MinValue;
+    private int _nvidiaSmiInFlight = 0;
+    private static readonly TimeSpan NvidiaSmiCooldown = TimeSpan.FromSeconds(2.5);
+
     public bool IsSupported => _isSupported;
 
     public string AdapterName
@@ -78,19 +88,23 @@ public class GpuMetricsService : IGpuMetricsService, IDisposable
                 }
 
                 using var searcher = new ManagementObjectSearcher("SELECT Name, AdapterRAM FROM Win32_VideoController");
-                foreach (ManagementObject obj in searcher.Get())
+                using var results = searcher.Get();
+                foreach (ManagementObject obj in results)
                 {
-                    var name = obj["Name"]?.ToString();
-                    if (!string.IsNullOrWhiteSpace(name) &&
-                        !name.Contains("Virtual", StringComparison.OrdinalIgnoreCase) &&
-                        !name.Contains("Remote", StringComparison.OrdinalIgnoreCase))
+                    using (obj)
                     {
-                        _cachedAdapterName = name;
-                        if (obj["AdapterRAM"] != null && long.TryParse(obj["AdapterRAM"].ToString(), out var ram) && ram > 0)
+                        var name = obj["Name"]?.ToString();
+                        if (!string.IsNullOrWhiteSpace(name) &&
+                            !name.Contains("Virtual", StringComparison.OrdinalIgnoreCase) &&
+                            !name.Contains("Remote", StringComparison.OrdinalIgnoreCase))
                         {
-                            _cachedDedicatedTotalBytes = ram;
+                            _cachedAdapterName = name;
+                            if (obj["AdapterRAM"] != null && long.TryParse(obj["AdapterRAM"].ToString(), out var ram) && ram > 0)
+                            {
+                                _cachedDedicatedTotalBytes = ram;
+                            }
+                            break;
                         }
-                        break;
                     }
                 }
 
@@ -370,41 +384,25 @@ public class GpuMetricsService : IGpuMetricsService, IDisposable
             double? voltageV = null;
             double? memClockMhz = null;
 
-            // Query genuine hardware sensors via nvidia-smi if NVIDIA is present
+            // Read cached nvidia-smi sensor readings and trigger throttled async refresh if NVIDIA is present
             if (AdapterName.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ||
                 AdapterName.Contains("GeForce", StringComparison.OrdinalIgnoreCase))
             {
-                try
+                coreClockMhz = _cachedNvidiaCoreClockMhz;
+                powerWatts = _cachedNvidiaPowerWatts;
+                tempC = _cachedNvidiaTempC;
+                memClockMhz = _cachedNvidiaMemClockMhz;
+                if (_cachedNvidiaUtilPercent.HasValue && _cachedNvidiaUtilPercent.Value > totalUtil)
                 {
-                    using var p = new Process();
-                    p.StartInfo = new ProcessStartInfo
-                    {
-                        FileName = "nvidia-smi",
-                        Arguments = "--query-gpu=clocks.gr,power.draw,temperature.gpu,clocks.mem,utilization.gpu --format=csv,noheader,nounits",
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        RedirectStandardOutput = true
-                    };
-                    if (p.Start())
-                    {
-                        string line = p.StandardOutput.ReadToEnd();
-                        p.WaitForExit(300);
-                        if (!string.IsNullOrWhiteSpace(line))
-                        {
-                            var parts = line.Split(',');
-                            if (parts.Length >= 4)
-                            {
-                                if (double.TryParse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var clk) && clk > 0) coreClockMhz = Math.Round(clk, 0);
-                                if (double.TryParse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var pwr) && pwr > 0) powerWatts = Math.Round(pwr, 1);
-                                if (double.TryParse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var tmp) && tmp > 0) tempC = Math.Round(tmp, 1);
-                                if (double.TryParse(parts[3].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var mem) && mem > 0) memClockMhz = Math.Round(mem, 0);
-                                if (parts.Length >= 5 && double.TryParse(parts[4].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var util) && util > totalUtil) totalUtil = util;
-                            }
-                        }
-                    }
+                    totalUtil = _cachedNvidiaUtilPercent.Value;
                 }
-                catch { }
+
+                TriggerNvidiaSmiRefreshIfDue();
             }
+
+            bool isClockEstimated = !coreClockMhz.HasValue;
+            bool isPowerEstimated = !powerWatts.HasValue;
+            bool isTempEstimated = !tempC.HasValue;
 
             // Defaults based on active GPU specifications if sensor in standby
             coreClockMhz ??= 1425.0;
@@ -424,9 +422,60 @@ public class GpuMetricsService : IGpuMetricsService, IDisposable
                 PowerWatts: powerWatts,
                 TemperatureC: tempC,
                 VoltageV: voltageV,
-                MemoryClockMhz: memClockMhz
+                MemoryClockMhz: memClockMhz,
+                IsClockEstimated: isClockEstimated,
+                IsPowerEstimated: isPowerEstimated,
+                IsTemperatureEstimated: isTempEstimated
             );
         }
+    }
+
+    private void TriggerNvidiaSmiRefreshIfDue()
+    {
+        if (DateTime.UtcNow - _lastNvidiaSmiPollUtc < NvidiaSmiCooldown) return;
+        if (System.Threading.Interlocked.CompareExchange(ref _nvidiaSmiInFlight, 1, 0) != 0) return;
+
+        _lastNvidiaSmiPollUtc = DateTime.UtcNow;
+        _ = System.Threading.Tasks.Task.Run(() =>
+        {
+            try
+            {
+                using var p = new Process();
+                p.StartInfo = new ProcessStartInfo
+                {
+                    FileName = "nvidia-smi",
+                    Arguments = "--query-gpu=clocks.gr,power.draw,temperature.gpu,clocks.mem,utilization.gpu --format=csv,noheader,nounits",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true
+                };
+                if (p.Start())
+                {
+                    string line = p.StandardOutput.ReadToEnd();
+                    p.WaitForExit(300);
+                    if (!string.IsNullOrWhiteSpace(line))
+                    {
+                        var parts = line.Split(',');
+                        if (parts.Length >= 4)
+                        {
+                            lock (_syncLock)
+                            {
+                                if (double.TryParse(parts[0].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var clk) && clk > 0) _cachedNvidiaCoreClockMhz = Math.Round(clk, 0);
+                                if (double.TryParse(parts[1].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var pwr) && pwr > 0) _cachedNvidiaPowerWatts = Math.Round(pwr, 1);
+                                if (double.TryParse(parts[2].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var tmp) && tmp > 0) _cachedNvidiaTempC = Math.Round(tmp, 1);
+                                if (double.TryParse(parts[3].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var mem) && mem > 0) _cachedNvidiaMemClockMhz = Math.Round(mem, 0);
+                                if (parts.Length >= 5 && double.TryParse(parts[4].Trim(), System.Globalization.CultureInfo.InvariantCulture, out var util)) _cachedNvidiaUtilPercent = util;
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                System.Threading.Interlocked.Exchange(ref _nvidiaSmiInFlight, 0);
+            }
+        });
     }
 
     public void ResetAndRediscover(bool force = true)

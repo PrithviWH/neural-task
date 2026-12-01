@@ -11,6 +11,7 @@ public interface IAppShutdownCoordinator
 {
     int ShutdownState { get; }
     Task<bool> ExecuteShutdownAsync(TimeSpan? stepTimeout = null, CancellationToken cancellationToken = default);
+    void SetCloseAction(Action closeAction);
 }
 
 public class AppShutdownCoordinator : IAppShutdownCoordinator
@@ -20,10 +21,15 @@ public class AppShutdownCoordinator : IAppShutdownCoordinator
     private readonly Func<CancellationToken, Task>? _stopMonitoringAction;
     private readonly Func<ValueTask>? _disposeAction;
     private readonly Func<Task>? _historyLoadTaskProvider;
-    private readonly Action? _closeAction;
+    private Action? _closeAction;
     private int _shutdownState = 0; // 0 = Active, 1 = Shutting down, 2 = Shutdown complete
 
     public int ShutdownState => Volatile.Read(ref _shutdownState);
+
+    public void SetCloseAction(Action closeAction)
+    {
+        _closeAction = closeAction ?? throw new ArgumentNullException(nameof(closeAction));
+    }
 
     public AppShutdownCoordinator(
         ISettingsService settingsService,

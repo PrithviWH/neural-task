@@ -181,7 +181,7 @@ public class StartupViewModel : ViewModelBase, IDisposable
             AverageImpactScore = _allEntries.Count > 0
                 ? (int)Math.Round(_allEntries.Average(e => e.Score))
                 : 0;
-            HighImpactCount = _allEntries.Count(e => e.Score >= 60);
+            HighImpactCount = _allEntries.Count(e => e.Score >= StartupScoreEngine.HighImpactThreshold);
 
             OnPropertyChanged(nameof(EnabledCount));
             OnPropertyChanged(nameof(DisabledCount));
@@ -212,7 +212,7 @@ public class StartupViewModel : ViewModelBase, IDisposable
         {
             "Enabled" => items.Where(e => e.IsEnabled),
             "Disabled" => items.Where(e => !e.IsEnabled),
-            "HighImpact" => items.Where(e => e.Score >= 40),
+            "HighImpact" => items.Where(e => e.Score >= StartupScoreEngine.HighImpactThreshold),
             "Registry" => items.Where(e => e.SourceType == StartupSourceType.RegistryRunCurrentUser || e.SourceType == StartupSourceType.RegistryRunLocalMachine),
             "Folders" => items.Where(e => e.SourceType == StartupSourceType.StartupFolderUser || e.SourceType == StartupSourceType.StartupFolderCommon),
             _ => items

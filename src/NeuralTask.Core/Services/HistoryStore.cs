@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -31,11 +32,19 @@ namespace NeuralTask.Core.Services;
 /// </summary>
 public class HistoryStore : IHistoryStore
 {
-    private const int HardMaxCapacity = 4000;
-    private const int TopOffenderLimit = 10;
+    public static readonly TimeSpan MinRetentionWindow = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan MaxRetentionWindow = TimeSpan.FromMinutes(120);
+    public static readonly TimeSpan DefaultRetentionWindow = TimeSpan.FromMinutes(30);
+
+    public const int CurrentSchemaVersion = HistoryDocument.CurrentSchemaVersion;
+    public const int HardMaxCapacity = 4000;
+    public const int TopOffenderLimit = 10;
+    public const int MaxProcessesPerSample = 50;
+    public const long MaxHistoryFileSizeBytes = 25 * 1024 * 1024; // 25 MB
 
     private readonly object _lock = new();
     private readonly List<HistoricalSample> _samples = new();
+    private readonly ITimeSource _timeSource;
     private TimeSpan _retentionWindow = TimeSpan.FromMinutes(30);
     private bool _isPersistenceEnabled = false;
 
@@ -49,10 +58,19 @@ public class HistoryStore : IHistoryStore
         {
             lock (_lock)
             {
-                if (value <= TimeSpan.Zero)
-                    throw new ArgumentOutOfRangeException(nameof(value), "Retention window must be positive.");
-                _retentionWindow = value;
-                TrimOldSamples_NoLock(DateTimeOffset.Now);
+                if (value <= TimeSpan.Zero || value < MinRetentionWindow)
+                {
+                    _retentionWindow = DefaultRetentionWindow;
+                }
+                else if (value > MaxRetentionWindow)
+                {
+                    _retentionWindow = MaxRetentionWindow;
+                }
+                else
+                {
+                    _retentionWindow = value;
+                }
+                TrimOldSamples_NoLock(_timeSource.UtcNow);
             }
         }
     }
@@ -79,11 +97,27 @@ public class HistoryStore : IHistoryStore
         }
     }
 
-    public HistoryStore(TimeSpan? defaultRetention = null, bool persistenceEnabled = false)
+    public HistoryStore(
+        TimeSpan? defaultRetention = null,
+        bool persistenceEnabled = false,
+        ITimeSource? timeSource = null)
     {
-        if (defaultRetention.HasValue && defaultRetention.Value > TimeSpan.Zero)
+        _timeSource = timeSource ?? SystemTimeSource.Instance;
+
+        if (defaultRetention.HasValue)
         {
-            _retentionWindow = defaultRetention.Value;
+            if (defaultRetention.Value <= TimeSpan.Zero || defaultRetention.Value < MinRetentionWindow)
+            {
+                _retentionWindow = DefaultRetentionWindow;
+            }
+            else if (defaultRetention.Value > MaxRetentionWindow)
+            {
+                _retentionWindow = MaxRetentionWindow;
+            }
+            else
+            {
+                _retentionWindow = defaultRetention.Value;
+            }
         }
         _isPersistenceEnabled = persistenceEnabled;
     }
@@ -248,41 +282,395 @@ public class HistoryStore : IHistoryStore
             Directory.CreateDirectory(dir);
         }
 
+        var tempPath = $"{path}.tmp";
+        var backupPath = $"{path}.bak";
+
+        var document = new HistoryDocument(
+            SchemaVersion: CurrentSchemaVersion,
+            ExportedAt: _timeSource.UtcNow,
+            Samples: toPersist);
+
         var options = new JsonSerializerOptions
         {
             WriteIndented = false
         };
 
-        await using var stream = File.Create(path);
-        await JsonSerializer.SerializeAsync(stream, toPersist, options, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // 1. Atomic write to temporary file with flush-to-disk (GEMINI.md & SEC-05)
+            await using (var stream = new FileStream(
+                tempPath,
+                FileMode.Create,
+                FileAccess.Write,
+                FileShare.None,
+                bufferSize: 8192,
+                useAsync: true))
+            {
+                await JsonSerializer.SerializeAsync(stream, document, options, cancellationToken).ConfigureAwait(false);
+                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+                stream.Flush(flushToDisk: true);
+            }
+
+            // 2. Validate completed temporary file before replacing target
+            var fileInfo = new FileInfo(tempPath);
+            if (!fileInfo.Exists || fileInfo.Length == 0)
+            {
+                throw new InvalidDataException("Temporary history file is missing or zero bytes after write.");
+            }
+
+            if (fileInfo.Length > MaxHistoryFileSizeBytes)
+            {
+                throw new InvalidDataException($"Temporary history file size ({fileInfo.Length} bytes) exceeds maximum allowable limit of {MaxHistoryFileSizeBytes} bytes.");
+            }
+
+            // Fast structural integrity validation of temporary file
+            using (var verifyStream = File.OpenRead(tempPath))
+            {
+                using var verifyDoc = JsonDocument.Parse(verifyStream);
+                if (verifyDoc.RootElement.ValueKind != JsonValueKind.Object)
+                {
+                    throw new InvalidDataException("Temporary history file does not contain a valid JSON root object.");
+                }
+            }
+
+            // 3. Atomically replace the destination file
+            if (File.Exists(path))
+            {
+                try
+                {
+                    File.Replace(tempPath, path, backupPath, ignoreMetadataErrors: true);
+                }
+                catch (Exception replaceEx) when (replaceEx is not OperationCanceledException)
+                {
+                    Trace.TraceWarning($"HistoryStore: File.Replace failed ({replaceEx.Message}). Attempting fallback atomic move.");
+                    try
+                    {
+                        File.Copy(path, backupPath, overwrite: true);
+                    }
+                    catch (Exception copyEx)
+                    {
+                        Trace.TraceWarning($"HistoryStore: Failed to update backup file '{backupPath}': {copyEx.Message}");
+                    }
+
+                    File.Move(tempPath, path, overwrite: true);
+                }
+            }
+            else
+            {
+                File.Move(tempPath, path, overwrite: true);
+                try
+                {
+                    File.Copy(path, backupPath, overwrite: true);
+                }
+                catch { }
+            }
+
+            Trace.TraceInformation($"HistoryStore: Successfully persisted {toPersist.Count} historical telemetry samples to '{path}'.");
+        }
+        catch (OperationCanceledException)
+        {
+            TryDeleteFile(tempPath);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            TryDeleteFile(tempPath);
+            Trace.TraceError($"HistoryStore: Failed to persist history to '{path}': {ex.Message}");
+            throw;
+        }
     }
 
     public async Task<bool> LoadPersistedAsync(string? filePath = null, CancellationToken cancellationToken = default)
     {
         var path = filePath ?? GetDefaultHistoryFilePath();
-        if (!File.Exists(path)) return false;
+        var tempPath = $"{path}.tmp";
+        var backupPath = $"{path}.bak";
 
-        try
+        // Clean up any stray temporary file left behind by an ungraceful shutdown
+        TryDeleteFile(tempPath);
+
+        // 1. Attempt loading from primary path
+        if (File.Exists(path))
         {
-            await using var stream = File.OpenRead(path);
-            var loaded = await JsonSerializer.DeserializeAsync<List<HistoricalSample>>(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (loaded == null || loaded.Count == 0) return false;
-
-            var cutoff = DateTimeOffset.Now - RetentionWindow;
-            var validSamples = loaded.Where(s => s.Timestamp >= cutoff).OrderBy(s => s.Timestamp).ToList();
-
-            lock (_lock)
+            try
             {
-                _samples.Clear();
-                _samples.AddRange(validSamples);
+                var (success, count) = await TryLoadFromFileAsync(path, cancellationToken).ConfigureAwait(false);
+                if (success)
+                {
+                    Trace.TraceInformation($"HistoryStore: Successfully loaded {count} valid samples from '{path}'.");
+                    return true;
+                }
             }
-            return true;
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning($"HistoryStore: Failed to load primary history file '{path}': {ex.Message}. Attempting backup recovery.");
+            }
         }
-        catch
+
+        // 2. Attempt recovery from backup if primary was missing, empty, or corrupted
+        if (File.Exists(backupPath))
         {
-            // Corrupt or inaccessible file must not crash the application
+            try
+            {
+                var (success, count) = await TryLoadFromFileAsync(backupPath, cancellationToken).ConfigureAwait(false);
+                if (success)
+                {
+                    Trace.TraceInformation($"HistoryStore: Successfully recovered {count} valid samples from backup '{backupPath}'.");
+                    // Restore primary file from the valid backup
+                    try
+                    {
+                        File.Copy(backupPath, path, overwrite: true);
+                    }
+                    catch { }
+                    return true;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"HistoryStore: Backup history file '{backupPath}' is also corrupt or invalid: {ex.Message}");
+            }
+        }
+
+        return false;
+    }
+
+    private async Task<(bool Success, int Count)> TryLoadFromFileAsync(string filePath, CancellationToken cancellationToken)
+    {
+        var fileInfo = new FileInfo(filePath);
+        if (!fileInfo.Exists || fileInfo.Length == 0)
+        {
+            Trace.TraceWarning($"HistoryStore: File '{filePath}' is empty or does not exist.");
+            return (false, 0);
+        }
+
+        // Enforce maximum file size before reading to avoid unbounded deserialization allocations
+        if (fileInfo.Length > MaxHistoryFileSizeBytes)
+        {
+            Trace.TraceWarning($"HistoryStore: File '{filePath}' ({fileInfo.Length} bytes) exceeds maximum allowable limit of {MaxHistoryFileSizeBytes} bytes.");
+            return (false, 0);
+        }
+
+        IReadOnlyList<HistoricalSample>? loadedSamples = null;
+        int schemaVersion = 0;
+
+        await using (var stream = File.OpenRead(filePath))
+        {
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var root = doc.RootElement;
+
+            if (root.ValueKind == JsonValueKind.Object)
+            {
+                // Enveloped HistoryDocument
+                if (root.TryGetProperty("SchemaVersion", out var versionProp) && versionProp.TryGetInt32(out int version))
+                {
+                    schemaVersion = version;
+                }
+
+                if (schemaVersion > CurrentSchemaVersion)
+                {
+                    Trace.TraceWarning($"HistoryStore: File '{filePath}' contains schema version {schemaVersion}, which is newer than supported version {CurrentSchemaVersion}.");
+                }
+
+                if (root.TryGetProperty("Samples", out var samplesProp) && samplesProp.ValueKind == JsonValueKind.Array)
+                {
+                    loadedSamples = samplesProp.Deserialize<List<HistoricalSample>>();
+                }
+            }
+            else if (root.ValueKind == JsonValueKind.Array)
+            {
+                // Legacy unversioned list
+                schemaVersion = 0;
+                loadedSamples = root.Deserialize<List<HistoricalSample>>();
+            }
+            else
+            {
+                Trace.TraceWarning($"HistoryStore: File '{filePath}' does not contain a JSON object or array at root.");
+                return (false, 0);
+            }
+        }
+
+        if (loadedSamples == null || loadedSamples.Count == 0)
+        {
+            return (false, 0);
+        }
+
+        var now = _timeSource.UtcNow;
+        var cutoff = now - RetentionWindow;
+
+        // Validate samples and reject invalid / corrupt entries
+        var validSamples = new List<HistoricalSample>(Math.Min(loadedSamples.Count, HardMaxCapacity));
+        int rejectedCount = 0;
+
+        foreach (var sample in loadedSamples)
+        {
+            if (IsValidSample(sample, now, cutoff))
+            {
+                validSamples.Add(sample);
+            }
+            else
+            {
+                rejectedCount++;
+            }
+        }
+
+        if (rejectedCount > 0)
+        {
+            Trace.TraceWarning($"HistoryStore: Rejected {rejectedCount} invalid, corrupt, or out-of-range samples from '{filePath}'.");
+        }
+
+        if (validSamples.Count == 0)
+        {
+            return (false, 0);
+        }
+
+        // Sort chronologically
+        validSamples.Sort((a, b) => a.Timestamp.CompareTo(b.Timestamp));
+
+        // Enforce HardMaxCapacity during load, retaining only the newest entries
+        if (validSamples.Count > HardMaxCapacity)
+        {
+            int excess = validSamples.Count - HardMaxCapacity;
+            validSamples.RemoveRange(0, excess);
+        }
+
+        lock (_lock)
+        {
+            _samples.Clear();
+            _samples.AddRange(validSamples);
+        }
+
+        return (true, validSamples.Count);
+    }
+
+    public static bool IsValidSample(HistoricalSample? sample, DateTimeOffset now, DateTimeOffset cutoff)
+    {
+        if (sample == null) return false;
+
+        // 1. Timestamp validation
+        if (sample.Timestamp == default ||
+            sample.Timestamp == DateTimeOffset.MinValue ||
+            sample.Timestamp == DateTimeOffset.MaxValue)
+        {
             return false;
         }
+
+        // Reject future timestamps beyond 5 minutes of allowable clock drift
+        if (sample.Timestamp > now.AddMinutes(5))
+        {
+            return false;
+        }
+
+        // Reject timestamps before Unix epoch
+        if (sample.Timestamp < DateTimeOffset.UnixEpoch)
+        {
+            return false;
+        }
+
+        // Reject timestamps older than the retention cutoff
+        if (sample.Timestamp < cutoff)
+        {
+            return false;
+        }
+
+        // 2. System metric numeric validations (reject NaN, Infinity, negative values)
+        if (double.IsNaN(sample.CpuPercent) || double.IsInfinity(sample.CpuPercent) ||
+            sample.CpuPercent < 0.0 || sample.CpuPercent > 100.0)
+        {
+            return false;
+        }
+
+        if (double.IsNaN(sample.MemoryPercent) || double.IsInfinity(sample.MemoryPercent) ||
+            sample.MemoryPercent < 0.0 || sample.MemoryPercent > 100.0)
+        {
+            return false;
+        }
+
+        if (sample.UsedMemoryBytes < 0 || sample.TotalMemoryBytes < 0)
+        {
+            return false;
+        }
+
+        if (double.IsNaN(sample.ProcessIoBytesPerSec) || double.IsInfinity(sample.ProcessIoBytesPerSec) ||
+            sample.ProcessIoBytesPerSec < 0.0)
+        {
+            return false;
+        }
+
+        if (double.IsNaN(sample.NetworkReceivedBytesPerSec) || double.IsInfinity(sample.NetworkReceivedBytesPerSec) ||
+            sample.NetworkReceivedBytesPerSec < 0.0)
+        {
+            return false;
+        }
+
+        if (double.IsNaN(sample.NetworkSentBytesPerSec) || double.IsInfinity(sample.NetworkSentBytesPerSec) ||
+            sample.NetworkSentBytesPerSec < 0.0)
+        {
+            return false;
+        }
+
+        if (sample.ProcessCount < 0 || sample.ProcessCount > 1_000_000)
+        {
+            return false;
+        }
+
+        // 3. Process collection validation
+        if (sample.TopProcesses != null)
+        {
+            if (sample.TopProcesses.Count > MaxProcessesPerSample)
+            {
+                return false;
+            }
+
+            foreach (var p in sample.TopProcesses)
+            {
+                if (p == null) return false;
+
+                // Reject malformed process identities
+                if (p.Pid < 0) return false;
+                if (string.IsNullOrWhiteSpace(p.Name)) return false;
+
+                // Reject invalid or negative process metrics
+                if (double.IsNaN(p.CpuPercent) || double.IsInfinity(p.CpuPercent) || p.CpuPercent < 0.0)
+                {
+                    return false;
+                }
+
+                if (p.RamBytes < 0) return false;
+
+                if (double.IsNaN(p.DiskBytesPerSec) || double.IsInfinity(p.DiskBytesPerSec) || p.DiskBytesPerSec < 0.0)
+                {
+                    return false;
+                }
+
+                if (p.NetworkBytesPerSec.HasValue &&
+                    (double.IsNaN(p.NetworkBytesPerSec.Value) || double.IsInfinity(p.NetworkBytesPerSec.Value) || p.NetworkBytesPerSec.Value < 0.0))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch { }
     }
 
     private void TrimOldSamples_NoLock(DateTimeOffset currentTimestamp)

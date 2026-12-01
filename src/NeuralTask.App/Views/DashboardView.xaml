@@ -303,30 +303,41 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,4">
-                            <TextBlock Text="CPU Utilization"
-                                       FontSize="12"
-                                       FontWeight="Medium"
-                                       FontFamily="{DynamicResource FontFamilyUI}"
-                                       Foreground="{DynamicResource BrushTextSecondary}" />
+                        <Grid Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource BrushAccentPrimarySoft}" Margin="0,0,8,0">
+                                    <Path Data="{StaticResource IconCpuGeometry}"
+                                          Stroke="{DynamicResource BrushAccentPrimary}"
+                                          StrokeThickness="1.5" Width="12" Height="12" Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="CPU UTILIZATION"
+                                           FontSize="10.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
+                                           Foreground="{DynamicResource BrushTextTertiary}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
                             <Border HorizontalAlignment="Right"
-                                    Background="{DynamicResource BrushAccentPrimarySoft}"
-                                    CornerRadius="4"
-                                    Padding="5,1">
+                                    Background="{DynamicResource BrushBadgeBackground}"
+                                    BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="6,2">
                                 <TextBlock Text="{Binding CpuTrendDisplay, FallbackValue='0.0%'}"
                                            FontSize="10"
-                                           FontWeight="SemiBold"
-                                           FontFamily="{DynamicResource FontFamilyNumeric}"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
                                            Foreground="{DynamicResource BrushAccentPrimary}" />
                             </Border>
                         </Grid>
                         <TextBlock Text="{Binding CpuDisplay, FallbackValue='0.0%'}"
                                    FontSize="28"
-                                   FontWeight="SemiBold"
+                                   FontWeight="Bold"
                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                    Foreground="{DynamicResource BrushAccentPrimary}"
                                    Margin="0,4,0,2" />
@@ -335,11 +346,13 @@
                                    FontFamily="{DynamicResource FontFamilyUI}"
                                    Foreground="{DynamicResource BrushTextTertiary}"
                                    TextTrimming="CharacterEllipsis" />
-                        <ProgressBar Margin="0,10,0,0" Height="4"
-                                     Value="{Binding CpuPercent, Mode=OneWay, FallbackValue=0}" Maximum="100"
-                                     Foreground="{DynamicResource BrushAccentPrimary}"
-                                     Background="{DynamicResource BrushBorderSubtle}"
-                                     BorderThickness="0" />
+                        <Border Margin="0,12,0,0" Height="6" CornerRadius="3" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0.5" ClipToBounds="True">
+                            <ProgressBar Height="6"
+                                         Value="{Binding CpuPercent, Mode=OneWay, FallbackValue=0}" Maximum="100"
+                                         Foreground="{DynamicResource BrushAccentPrimary}"
+                                         Background="Transparent"
+                                         BorderThickness="0" />
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -348,30 +361,41 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,4">
-                            <TextBlock Text="Memory (RAM)"
-                                       FontSize="12"
-                                       FontWeight="Medium"
-                                       FontFamily="{DynamicResource FontFamilyUI}"
-                                       Foreground="{DynamicResource BrushTextSecondary}" />
+                        <Grid Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource BrushAccentSecondarySoft}" Margin="0,0,8,0">
+                                    <Path Data="{StaticResource IconRamGeometry}"
+                                          Stroke="{DynamicResource BrushAccentSecondary}"
+                                          StrokeThickness="1.5" Width="12" Height="12" Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="MEMORY (RAM)"
+                                           FontSize="10.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
+                                           Foreground="{DynamicResource BrushTextTertiary}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
                             <Border HorizontalAlignment="Right"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
-                                    CornerRadius="4"
-                                    Padding="5,1">
+                                    Background="{DynamicResource BrushBadgeBackground}"
+                                    BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="6,2">
                                 <TextBlock Text="{Binding RamTrendDisplay, FallbackValue='0.0%'}"
                                            FontSize="10"
-                                           FontWeight="SemiBold"
-                                           FontFamily="{DynamicResource FontFamilyNumeric}"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
                                            Foreground="{DynamicResource BrushAccentSecondary}" />
                             </Border>
                         </Grid>
                         <TextBlock Text="{Binding RamDisplay, FallbackValue='0.0 GB'}"
                                    FontSize="28"
-                                   FontWeight="SemiBold"
+                                   FontWeight="Bold"
                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                    Foreground="{DynamicResource BrushAccentSecondary}"
                                    Margin="0,4,0,2" />
@@ -380,11 +404,13 @@
                                    FontFamily="{DynamicResource FontFamilyUI}"
                                    Foreground="{DynamicResource BrushTextTertiary}"
                                    TextTrimming="CharacterEllipsis" />
-                        <ProgressBar Margin="0,10,0,0" Height="4"
-                                     Value="{Binding RamPercent, Mode=OneWay, FallbackValue=0}" Maximum="100"
-                                     Foreground="{DynamicResource BrushAccentSecondary}"
-                                     Background="{DynamicResource BrushBorderSubtle}"
-                                     BorderThickness="0" />
+                        <Border Margin="0,12,0,0" Height="6" CornerRadius="3" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0.5" ClipToBounds="True">
+                            <ProgressBar Height="6"
+                                         Value="{Binding RamPercent, Mode=OneWay, FallbackValue=0}" Maximum="100"
+                                         Foreground="{DynamicResource BrushAccentSecondary}"
+                                         Background="Transparent"
+                                         BorderThickness="0" />
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -393,30 +419,41 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,4">
-                            <TextBlock Text="Graphics (GPU)"
-                                       FontSize="12"
-                                       FontWeight="Medium"
-                                       FontFamily="{DynamicResource FontFamilyUI}"
-                                       Foreground="{DynamicResource BrushTextSecondary}" />
+                        <Grid Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource BrushAccentPrimarySoft}" Margin="0,0,8,0">
+                                    <Path Data="{StaticResource IconGpuGeometry}"
+                                          Stroke="{DynamicResource BrushAccentPrimary}"
+                                          StrokeThickness="1.5" Width="12" Height="12" Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="GRAPHICS (GPU)"
+                                           FontSize="10.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
+                                           Foreground="{DynamicResource BrushTextTertiary}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
                             <Border HorizontalAlignment="Right"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
-                                    CornerRadius="4"
-                                    Padding="5,1">
+                                    Background="{DynamicResource BrushBadgeBackground}"
+                                    BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="6,2">
                                 <TextBlock Text="{Binding GpuStatusDisplay, FallbackValue='DirectX'}"
                                            FontSize="10"
-                                           FontWeight="SemiBold"
-                                           FontFamily="{DynamicResource FontFamilyNumeric}"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
                                            Foreground="{DynamicResource BrushAccentPrimary}" />
                             </Border>
                         </Grid>
                         <TextBlock Text="{Binding GpuDisplay, FallbackValue='0.0%'}"
                                    FontSize="28"
-                                   FontWeight="SemiBold"
+                                   FontWeight="Bold"
                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                    Foreground="{DynamicResource BrushAccentPrimary}"
                                    Margin="0,4,0,2" />
@@ -425,11 +462,13 @@
                                    FontFamily="{DynamicResource FontFamilyUI}"
                                    Foreground="{DynamicResource BrushTextTertiary}"
                                    TextTrimming="CharacterEllipsis" />
-                        <ProgressBar Margin="0,10,0,0" Height="4"
-                                     Value="{Binding GpuPercent, Mode=OneWay, FallbackValue=0}" Maximum="100"
-                                     Foreground="{DynamicResource BrushAccentPrimary}"
-                                     Background="{DynamicResource BrushBorderSubtle}"
-                                     BorderThickness="0" />
+                        <Border Margin="0,12,0,0" Height="6" CornerRadius="3" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0.5" ClipToBounds="True">
+                            <ProgressBar Height="6"
+                                         Value="{Binding GpuPercent, Mode=OneWay, FallbackValue=0}" Maximum="100"
+                                         Foreground="{DynamicResource BrushAccentPrimary}"
+                                         Background="Transparent"
+                                         BorderThickness="0" />
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -438,30 +477,41 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,4">
-                            <TextBlock Text="Active Processes"
-                                       FontSize="12"
-                                       FontWeight="Medium"
-                                       FontFamily="{DynamicResource FontFamilyUI}"
-                                       Foreground="{DynamicResource BrushTextSecondary}" />
+                        <Grid Margin="0,0,0,6">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="22" Height="22" CornerRadius="6" Background="{DynamicResource BrushBadgeBackground}" Margin="0,0,8,0">
+                                    <Path Data="{StaticResource IconProcessesGeometry}"
+                                          Stroke="{DynamicResource BrushTextSecondary}"
+                                          StrokeThickness="1.5" Width="12" Height="12" Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="ACTIVE PROCESSES"
+                                           FontSize="10.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
+                                           Foreground="{DynamicResource BrushTextTertiary}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
                             <Border HorizontalAlignment="Right"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
-                                    CornerRadius="4"
-                                    Padding="5,1">
+                                    Background="{DynamicResource BrushBadgeBackground}"
+                                    BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="6,2">
                                 <TextBlock Text="{Binding ProcessCountTrend, FallbackValue='Normal'}"
                                            FontSize="10"
-                                           FontWeight="SemiBold"
-                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
                                            Foreground="{DynamicResource BrushTextSecondary}" />
                             </Border>
                         </Grid>
                         <TextBlock Text="{Binding ProcessCountDisplay, FallbackValue='0'}"
                                    FontSize="28"
-                                   FontWeight="SemiBold"
+                                   FontWeight="Bold"
                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                    Foreground="{DynamicResource BrushTextPrimary}"
                                    Margin="0,4,0,2" />
@@ -470,11 +520,13 @@
                                    FontFamily="{DynamicResource FontFamilyUI}"
                                    Foreground="{DynamicResource BrushTextTertiary}"
                                    TextTrimming="CharacterEllipsis" />
-                        <ProgressBar Margin="0,10,0,0" Height="4"
-                                     Value="{Binding ProcessCountProgress, Mode=OneWay, FallbackValue=20}" Maximum="100"
-                                     Foreground="{DynamicResource BrushAccentSecondary}"
-                                     Background="{DynamicResource BrushBorderSubtle}"
-                                     BorderThickness="0" />
+                        <Border Margin="0,12,0,0" Height="6" CornerRadius="3" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0.5" ClipToBounds="True">
+                            <ProgressBar Height="6"
+                                         Value="{Binding ProcessCountProgress, Mode=OneWay, FallbackValue=20}" Maximum="100"
+                                         Foreground="{DynamicResource BrushTextSecondary}"
+                                         Background="Transparent"
+                                         BorderThickness="0" />
+                        </Border>
                     </StackPanel>
                 </Border>
             </Grid>
@@ -513,26 +565,34 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="M 4,4 L 20,4 L 20,20 L 4,20 Z M 7,7 L 17,7 L 17,17 L 7,17 Z M 2,9 L 4,9 M 2,15 L 4,15 M 20,9 L 22,9 M 20,15 L 22,15 M 9,2 L 9,4 M 15,2 L 15,4 M 9,20 L 9,22 M 15,20 L 15,22"
-                                      Stroke="{DynamicResource BrushAccentSecondary}"
-                                      StrokeThickness="1.5"
-                                      Width="14" Height="14"
-                                      Stretch="Uniform"
-                                      Margin="0,0,8,0"
-                                      VerticalAlignment="Center" />
+                                <Border Width="26" Height="26" CornerRadius="6"
+                                        Background="{DynamicResource BrushAccentSecondarySoft}"
+                                        Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <Path Data="M 4,4 L 20,4 L 20,20 L 4,20 Z M 7,7 L 17,7 L 17,17 L 7,17 Z M 2,9 L 4,9 M 2,15 L 4,15 M 20,9 L 22,9 M 20,15 L 22,15 M 9,2 L 9,4 M 15,2 L 15,4 M 9,20 L 9,22 M 15,20 L 15,22"
+                                          Stroke="{DynamicResource BrushAccentSecondary}"
+                                          StrokeThickness="1.5"
+                                          Width="13" Height="13"
+                                          Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
                                 <TextBlock Text="CPU Hardware Statistics"
-                                           FontSize="13"
+                                           FontSize="13.5"
                                            FontWeight="SemiBold"
                                            FontFamily="{DynamicResource FontFamilyUI}"
                                            Foreground="{DynamicResource BrushTextPrimary}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
 
-                            <Border Grid.Column="1" Background="{DynamicResource BrushSurfaceRaised}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="7,2">
+                            <Border Grid.Column="1"
+                                    Background="{DynamicResource BrushBadgeBackground}"
+                                    BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="8,3">
                                 <TextBlock Text="{Binding CpuCoresDisplay, FallbackValue='CPU'}"
                                            FontSize="10"
-                                           FontWeight="Medium"
-                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                           FontWeight="SemiBold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
                                            Foreground="{DynamicResource BrushTextSecondary}"
                                            TextTrimming="CharacterEllipsis"
                                            MaxWidth="180" />
@@ -554,14 +614,16 @@
 
                             <!-- Metric 1: CPU Clock -->
                             <Border Grid.Row="0" Grid.Column="0"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
+                                    Background="{DynamicResource BrushSurfaceSubtle}"
+                                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,10">
                                 <StackPanel>
                                     <TextBlock Text="CPU CLOCK"
                                                FontSize="9.5"
                                                FontWeight="Bold"
-                                               FontFamily="{DynamicResource FontFamilyUI}"
+                                               FontFamily="{DynamicResource FontFamilyCode}"
                                                Foreground="{DynamicResource BrushTextTertiary}" />
                                     <TextBlock Text="{Binding CpuClockDisplay, FallbackValue='3,293 MHz'}"
                                                FontSize="18"
@@ -574,14 +636,16 @@
 
                             <!-- Metric 2: CPU Power -->
                             <Border Grid.Row="0" Grid.Column="2"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
+                                    Background="{DynamicResource BrushSurfaceSubtle}"
+                                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,10">
                                 <StackPanel>
                                     <TextBlock Text="CPU POWER"
                                                FontSize="9.5"
                                                FontWeight="Bold"
-                                               FontFamily="{DynamicResource FontFamilyUI}"
+                                               FontFamily="{DynamicResource FontFamilyCode}"
                                                Foreground="{DynamicResource BrushTextTertiary}" />
                                     <TextBlock Text="{Binding CpuPowerDisplay, FallbackValue='31.3 W'}"
                                                FontSize="18"
@@ -594,7 +658,9 @@
 
                             <!-- Metric 3: CPU Temperature -->
                             <Border Grid.Row="2" Grid.Column="0"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
+                                    Background="{DynamicResource BrushSurfaceSubtle}"
+                                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,10">
                                 <StackPanel>
@@ -602,7 +668,7 @@
                                         <TextBlock Text="CPU TEMPERATURE"
                                                    FontSize="9.5"
                                                    FontWeight="Bold"
-                                                   FontFamily="{DynamicResource FontFamilyUI}"
+                                                   FontFamily="{DynamicResource FontFamilyCode}"
                                                    Foreground="{DynamicResource BrushTextTertiary}" />
                                         <Ellipse Width="6" Height="6"
                                                  HorizontalAlignment="Right"
@@ -620,7 +686,9 @@
 
                             <!-- Metric 4: CPU Utilization -->
                             <Border Grid.Row="2" Grid.Column="2"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
+                                    Background="{DynamicResource BrushSurfaceSubtle}"
+                                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,10">
                                 <StackPanel>
@@ -628,7 +696,7 @@
                                         <TextBlock Text="CPU UTILIZATION"
                                                    FontSize="9.5"
                                                    FontWeight="Bold"
-                                                   FontFamily="{DynamicResource FontFamilyUI}"
+                                                   FontFamily="{DynamicResource FontFamilyCode}"
                                                    Foreground="{DynamicResource BrushTextTertiary}" />
                                         <Ellipse Width="6" Height="6"
                                                  HorizontalAlignment="Right"
@@ -673,26 +741,34 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="M 3,6 L 21,6 L 21,18 L 3,18 Z M 6,9 L 10,9 L 10,15 L 6,15 Z M 14,9 L 18,9 L 18,15 L 14,15 Z"
-                                      Stroke="{DynamicResource BrushAccentPrimary}"
-                                      StrokeThickness="1.5"
-                                      Width="15" Height="15"
-                                      Stretch="Uniform"
-                                      Margin="0,0,8,0"
-                                      VerticalAlignment="Center" />
+                                <Border Width="26" Height="26" CornerRadius="6"
+                                        Background="{DynamicResource BrushAccentPrimarySoft}"
+                                        Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <Path Data="M 3,6 L 21,6 L 21,18 L 3,18 Z M 6,9 L 10,9 L 10,15 L 6,15 Z M 14,9 L 18,9 L 18,15 L 14,15 Z"
+                                          Stroke="{DynamicResource BrushAccentPrimary}"
+                                          StrokeThickness="1.5"
+                                          Width="14" Height="14"
+                                          Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
                                 <TextBlock Text="GPU Hardware Statistics"
-                                           FontSize="13"
+                                           FontSize="13.5"
                                            FontWeight="SemiBold"
                                            FontFamily="{DynamicResource FontFamilyUI}"
                                            Foreground="{DynamicResource BrushTextPrimary}"
                                            VerticalAlignment="Center" />
                             </StackPanel>
 
-                            <Border Grid.Column="1" Background="{DynamicResource BrushAccentPrimarySoft}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="6" Padding="7,2">
+                            <Border Grid.Column="1"
+                                    Background="{DynamicResource BrushBadgeBackground}"
+                                    BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="8,3">
                                 <TextBlock Text="{Binding GpuAdapterTitle, FallbackValue='DirectX GPU'}"
                                            FontSize="10"
                                            FontWeight="SemiBold"
-                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
                                            Foreground="{DynamicResource BrushAccentPrimary}"
                                            TextTrimming="CharacterEllipsis"
                                            MaxWidth="220" />
@@ -716,14 +792,16 @@
 
                             <!-- Metric 1: GPU Clock -->
                             <Border Grid.Row="0" Grid.Column="0"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
+                                    Background="{DynamicResource BrushSurfaceSubtle}"
+                                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,10">
                                 <StackPanel>
                                     <TextBlock Text="GPU CLOCK"
                                                FontSize="9.5"
                                                FontWeight="Bold"
-                                               FontFamily="{DynamicResource FontFamilyUI}"
+                                               FontFamily="{DynamicResource FontFamilyCode}"
                                                Foreground="{DynamicResource BrushTextTertiary}" />
                                     <TextBlock Text="{Binding GpuClockDisplay, FallbackValue='1,425 MHz'}"
                                                FontSize="18"
@@ -736,14 +814,16 @@
 
                             <!-- Metric 2: GPU Power -->
                             <Border Grid.Row="0" Grid.Column="2"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
+                                    Background="{DynamicResource BrushSurfaceSubtle}"
+                                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,10">
                                 <StackPanel>
                                     <TextBlock Text="GPU POWER"
                                                FontSize="9.5"
                                                FontWeight="Bold"
-                                               FontFamily="{DynamicResource FontFamilyUI}"
+                                               FontFamily="{DynamicResource FontFamilyCode}"
                                                Foreground="{DynamicResource BrushTextTertiary}" />
                                     <TextBlock Text="{Binding GpuPowerDisplay, FallbackValue='27.7 W'}"
                                                FontSize="18"
@@ -756,7 +836,9 @@
 
                             <!-- Metric 3: GPU Temperature -->
                             <Border Grid.Row="0" Grid.Column="4"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
+                                    Background="{DynamicResource BrushSurfaceSubtle}"
+                                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,10">
                                 <StackPanel>
@@ -764,7 +846,7 @@
                                         <TextBlock Text="GPU TEMPERATURE"
                                                    FontSize="9.5"
                                                    FontWeight="Bold"
-                                                   FontFamily="{DynamicResource FontFamilyUI}"
+                                                   FontFamily="{DynamicResource FontFamilyCode}"
                                                    Foreground="{DynamicResource BrushTextTertiary}" />
                                         <Ellipse Width="6" Height="6"
                                                  HorizontalAlignment="Right"
@@ -782,14 +864,16 @@
 
                             <!-- Metric 4: GPU Voltage -->
                             <Border Grid.Row="2" Grid.Column="0"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
+                                    Background="{DynamicResource BrushSurfaceSubtle}"
+                                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,10">
                                 <StackPanel>
                                     <TextBlock Text="GPU VOLTAGE"
                                                FontSize="9.5"
                                                FontWeight="Bold"
-                                               FontFamily="{DynamicResource FontFamilyUI}"
+                                               FontFamily="{DynamicResource FontFamilyCode}"
                                                Foreground="{DynamicResource BrushTextTertiary}" />
                                     <TextBlock Text="{Binding GpuVoltageDisplay, FallbackValue='0.825 V'}"
                                                FontSize="18"
@@ -802,14 +886,16 @@
 
                             <!-- Metric 5: VRAM Clock -->
                             <Border Grid.Row="2" Grid.Column="2"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
+                                    Background="{DynamicResource BrushSurfaceSubtle}"
+                                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,10">
                                 <StackPanel>
                                     <TextBlock Text="VRAM CLOCK"
                                                FontSize="9.5"
                                                FontWeight="Bold"
-                                               FontFamily="{DynamicResource FontFamilyUI}"
+                                               FontFamily="{DynamicResource FontFamilyCode}"
                                                Foreground="{DynamicResource BrushTextTertiary}" />
                                     <TextBlock Text="{Binding VramClockDisplay, FallbackValue='6,001 MHz'}"
                                                FontSize="18"
@@ -822,7 +908,9 @@
 
                             <!-- Metric 6: GPU Utilization -->
                             <Border Grid.Row="2" Grid.Column="4"
-                                    Background="{DynamicResource BrushSurfaceRaised}"
+                                    Background="{DynamicResource BrushSurfaceSubtle}"
+                                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                    BorderThickness="1"
                                     CornerRadius="8"
                                     Padding="14,10">
                                 <StackPanel>
@@ -830,7 +918,7 @@
                                         <TextBlock Text="GPU UTILIZATION"
                                                    FontSize="9.5"
                                                    FontWeight="Bold"
-                                                   FontFamily="{DynamicResource FontFamilyUI}"
+                                                   FontFamily="{DynamicResource FontFamilyCode}"
                                                    Foreground="{DynamicResource BrushTextTertiary}" />
                                         <Ellipse Width="6" Height="6"
                                                  HorizontalAlignment="Right"
@@ -981,7 +1069,7 @@
                             BorderBrush="{DynamicResource BrushBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="14,12"
+                            Padding="16,14"
                             Effect="{StaticResource ClarityCardShadow}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -989,12 +1077,12 @@
                                 <RowDefinition Height="100" />
                             </Grid.RowDefinitions>
 
-                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentPrimary}" Margin="0,0,3,0" VerticalAlignment="Center" />
                                     <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentSecondary}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="Overview Timeline"
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                FontWeight="SemiBold"
                                                FontFamily="{DynamicResource FontFamilyUI}"
                                                Foreground="{DynamicResource BrushTextPrimary}"
@@ -1002,19 +1090,19 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding CpuDisplay, FallbackValue='0.0%'}"
-                                               FontSize="12" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushAccentPrimary}" />
+                                               FontSize="12.5" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushAccentPrimary}" />
                                     <TextBlock Text=" • " FontSize="11" Foreground="{DynamicResource BrushTextTertiary}" />
                                     <TextBlock Text="{Binding RamPercentDisplay, FallbackValue='0.0%'}"
-                                               FontSize="12" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushAccentSecondary}" />
+                                               FontSize="12.5" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushAccentSecondary}" />
                                 </StackPanel>
                             </Grid>
 
-                            <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceRaised}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            <Border Grid.Row="1" Background="{DynamicResource BrushChartBackground}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                                 <Grid x:Name="ChartCardGrid0" ClipToBounds="True" SizeChanged="ChartCardGrid_SizeChanged">
                                     <!-- Horizontal Gridlines Only (PRD §6) -->
-                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.25" />
+                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
 
                                     <Grid ClipToBounds="False">
                                         <Grid.RenderTransform>
@@ -1022,22 +1110,8 @@
                                         </Grid.RenderTransform>
 
                                         <!-- Smoothed Monotone-Cubic Curves with Soft Gradient Fills (PRD §6) -->
-                                        <Path Data="{Binding CpuAreaGeometry}">
-                                            <Path.Fill>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#338389FF" Offset="0.0" />
-                                                    <GradientStop Color="#008389FF" Offset="1.0" />
-                                                </LinearGradientBrush>
-                                            </Path.Fill>
-                                        </Path>
-                                        <Path Data="{Binding RamAreaGeometry}">
-                                            <Path.Fill>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#252DD4C6" Offset="0.0" />
-                                                    <GradientStop Color="#002DD4C6" Offset="1.0" />
-                                                </LinearGradientBrush>
-                                            </Path.Fill>
-                                        </Path>
+                                        <Path Data="{Binding CpuAreaGeometry}" Fill="{DynamicResource BrushChartCpuArea}" />
+                                        <Path Data="{Binding RamAreaGeometry}" Fill="{DynamicResource BrushChartRamArea}" />
                                         <Path Data="{Binding CpuCurveGeometry}" Stroke="{DynamicResource BrushAccentPrimary}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                         <Path Data="{Binding RamCurveGeometry}" Stroke="{DynamicResource BrushAccentSecondary}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                     </Grid>
@@ -1053,7 +1127,7 @@
                             BorderBrush="{DynamicResource BrushBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="14,12"
+                            Padding="16,14"
                             Effect="{StaticResource ClarityCardShadow}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -1061,11 +1135,11 @@
                                 <RowDefinition Height="100" />
                             </Grid.RowDefinitions>
 
-                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentPrimary}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="CPU Utilization"
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                FontWeight="SemiBold"
                                                FontFamily="{DynamicResource FontFamilyUI}"
                                                Foreground="{DynamicResource BrushTextPrimary}"
@@ -1073,32 +1147,25 @@
                                 </StackPanel>
                                 <TextBlock HorizontalAlignment="Right"
                                            Text="{Binding CpuDisplay, FallbackValue='0.0%'}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
+                                           FontSize="13.5"
+                                           FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyNumeric}"
                                            Foreground="{DynamicResource BrushAccentPrimary}"
                                            VerticalAlignment="Center" />
                             </Grid>
 
-                            <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceRaised}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            <Border Grid.Row="1" Background="{DynamicResource BrushChartBackground}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                                 <Grid x:Name="ChartCardGrid1" ClipToBounds="True" SizeChanged="ChartCardGrid_SizeChanged">
-                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.25" />
+                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
 
                                     <Grid ClipToBounds="False">
                                         <Grid.RenderTransform>
                                             <TranslateTransform x:Name="ChartTranslateTransform1" X="0" />
                                         </Grid.RenderTransform>
 
-                                        <Path Data="{Binding CpuAreaGeometry}">
-                                            <Path.Fill>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#338389FF" Offset="0.0" />
-                                                    <GradientStop Color="#008389FF" Offset="1.0" />
-                                                </LinearGradientBrush>
-                                            </Path.Fill>
-                                        </Path>
+                                        <Path Data="{Binding CpuAreaGeometry}" Fill="{DynamicResource BrushChartCpuArea}" />
                                         <Path Data="{Binding CpuCurveGeometry}" Stroke="{DynamicResource BrushAccentPrimary}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                     </Grid>
                                     <Border HorizontalAlignment="Right" Width="1" Background="{DynamicResource BrushAccentPrimary}" Opacity="0.3" IsHitTestVisible="False" />
@@ -1113,7 +1180,7 @@
                             BorderBrush="{DynamicResource BrushBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="14,12"
+                            Padding="16,14"
                             Effect="{StaticResource ClarityCardShadow}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -1121,11 +1188,11 @@
                                 <RowDefinition Height="100" />
                             </Grid.RowDefinitions>
 
-                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentSecondary}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="Memory Allocation"
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                FontWeight="SemiBold"
                                                FontFamily="{DynamicResource FontFamilyUI}"
                                                Foreground="{DynamicResource BrushTextPrimary}"
@@ -1133,32 +1200,25 @@
                                 </StackPanel>
                                 <TextBlock HorizontalAlignment="Right"
                                            Text="{Binding RamDisplay, FallbackValue='0.0 GB'}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
+                                           FontSize="13.5"
+                                           FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyNumeric}"
                                            Foreground="{DynamicResource BrushAccentSecondary}"
                                            VerticalAlignment="Center" />
                             </Grid>
 
-                            <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceRaised}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            <Border Grid.Row="1" Background="{DynamicResource BrushChartBackground}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                                 <Grid x:Name="ChartCardGrid2" ClipToBounds="True" SizeChanged="ChartCardGrid_SizeChanged">
-                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.25" />
+                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
 
                                     <Grid ClipToBounds="False">
                                         <Grid.RenderTransform>
                                             <TranslateTransform x:Name="ChartTranslateTransform2" X="0" />
                                         </Grid.RenderTransform>
 
-                                        <Path Data="{Binding RamAreaGeometry}">
-                                            <Path.Fill>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#332DD4C6" Offset="0.0" />
-                                                    <GradientStop Color="#002DD4C6" Offset="1.0" />
-                                                </LinearGradientBrush>
-                                            </Path.Fill>
-                                        </Path>
+                                        <Path Data="{Binding RamAreaGeometry}" Fill="{DynamicResource BrushChartRamArea}" />
                                         <Path Data="{Binding RamCurveGeometry}" Stroke="{DynamicResource BrushAccentSecondary}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                     </Grid>
                                     <Border HorizontalAlignment="Right" Width="1" Background="{DynamicResource BrushAccentSecondary}" Opacity="0.3" IsHitTestVisible="False" />
@@ -1173,7 +1233,7 @@
                             BorderBrush="{DynamicResource BrushBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="14,12"
+                            Padding="16,14"
                             Effect="{StaticResource ClarityCardShadow}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -1181,11 +1241,11 @@
                                 <RowDefinition Height="100" />
                             </Grid.RowDefinitions>
 
-                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentPrimary}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="GPU 3D Engine"
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                FontWeight="SemiBold"
                                                FontFamily="{DynamicResource FontFamilyUI}"
                                                Foreground="{DynamicResource BrushTextPrimary}"
@@ -1193,32 +1253,25 @@
                                 </StackPanel>
                                 <TextBlock HorizontalAlignment="Right"
                                            Text="{Binding GpuDisplay, FallbackValue='0.0%'}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
+                                           FontSize="13.5"
+                                           FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyNumeric}"
                                            Foreground="{DynamicResource BrushAccentPrimary}"
                                            VerticalAlignment="Center" />
                             </Grid>
 
-                            <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceRaised}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            <Border Grid.Row="1" Background="{DynamicResource BrushChartBackground}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                                 <Grid x:Name="ChartCardGrid3" ClipToBounds="True" SizeChanged="ChartCardGrid_SizeChanged">
-                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.25" />
+                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
 
                                     <Grid ClipToBounds="False">
                                         <Grid.RenderTransform>
                                             <TranslateTransform x:Name="ChartTranslateTransform3" X="0" />
                                         </Grid.RenderTransform>
 
-                                        <Path Data="{Binding GpuAreaGeometry}">
-                                            <Path.Fill>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#338389FF" Offset="0.0" />
-                                                    <GradientStop Color="#008389FF" Offset="1.0" />
-                                                </LinearGradientBrush>
-                                            </Path.Fill>
-                                        </Path>
+                                        <Path Data="{Binding GpuAreaGeometry}" Fill="{DynamicResource BrushChartGpuArea}" />
                                         <Path Data="{Binding GpuCurveGeometry}" Stroke="{DynamicResource BrushAccentPrimary}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                     </Grid>
                                     <Border HorizontalAlignment="Right" Width="1" Background="{DynamicResource BrushAccentPrimary}" Opacity="0.3" IsHitTestVisible="False" />
@@ -1233,7 +1286,7 @@
                             BorderBrush="{DynamicResource BrushBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="14,12"
+                            Padding="16,14"
                             Effect="{StaticResource ClarityCardShadow}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -1241,11 +1294,11 @@
                                 <RowDefinition Height="100" />
                             </Grid.RowDefinitions>
 
-                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentWarning}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="Disk I/O Throughput"
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                FontWeight="SemiBold"
                                                FontFamily="{DynamicResource FontFamilyUI}"
                                                Foreground="{DynamicResource BrushTextPrimary}"
@@ -1253,32 +1306,25 @@
                                 </StackPanel>
                                 <TextBlock HorizontalAlignment="Right"
                                            Text="{Binding DiskIoDisplay, FallbackValue='0.0 KB/s'}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
+                                           FontSize="13.5"
+                                           FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyNumeric}"
                                            Foreground="{DynamicResource BrushAccentWarning}"
                                            VerticalAlignment="Center" />
                             </Grid>
 
-                            <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceRaised}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            <Border Grid.Row="1" Background="{DynamicResource BrushChartBackground}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                                 <Grid x:Name="ChartCardGrid4" ClipToBounds="True" SizeChanged="ChartCardGrid_SizeChanged">
-                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.25" />
+                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
 
                                     <Grid ClipToBounds="False">
                                         <Grid.RenderTransform>
                                             <TranslateTransform x:Name="ChartTranslateTransform4" X="0" />
                                         </Grid.RenderTransform>
 
-                                        <Path Data="{Binding DiskAreaGeometry}">
-                                            <Path.Fill>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#33F0A94E" Offset="0.0" />
-                                                    <GradientStop Color="#00F0A94E" Offset="1.0" />
-                                                </LinearGradientBrush>
-                                            </Path.Fill>
-                                        </Path>
+                                        <Path Data="{Binding DiskAreaGeometry}" Fill="{DynamicResource BrushChartWarningArea}" />
                                         <Path Data="{Binding DiskCurveGeometry}" Stroke="{DynamicResource BrushAccentWarning}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                     </Grid>
                                     <Border HorizontalAlignment="Right" Width="1" Background="{DynamicResource BrushAccentWarning}" Opacity="0.3" IsHitTestVisible="False" />
@@ -1293,7 +1339,7 @@
                             BorderBrush="{DynamicResource BrushBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="12"
-                            Padding="14,12"
+                            Padding="16,14"
                             Effect="{StaticResource ClarityCardShadow}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -1301,11 +1347,11 @@
                                 <RowDefinition Height="100" />
                             </Grid.RowDefinitions>
 
-                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid Grid.Row="0" Margin="0,0,0,10">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentDanger}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="Network Activity"
-                                               FontSize="11.5"
+                                               FontSize="12"
                                                FontWeight="SemiBold"
                                                FontFamily="{DynamicResource FontFamilyUI}"
                                                Foreground="{DynamicResource BrushTextPrimary}"
@@ -1313,32 +1359,25 @@
                                 </StackPanel>
                                 <TextBlock HorizontalAlignment="Right"
                                            Text="{Binding NetworkDisplay, FallbackValue='0.0 KB/s'}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
+                                           FontSize="13.5"
+                                           FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyNumeric}"
                                            Foreground="{DynamicResource BrushAccentDanger}"
                                            VerticalAlignment="Center" />
                             </Grid>
 
-                            <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceRaised}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                            <Border Grid.Row="1" Background="{DynamicResource BrushChartBackground}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                                 <Grid x:Name="ChartCardGrid5" ClipToBounds="True" SizeChanged="ChartCardGrid_SizeChanged">
-                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.4" />
-                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushBorderSubtle}" StrokeThickness="1" StrokeDashArray="3 3" Opacity="0.25" />
+                                    <Line X1="0" Y1="25" X2="{Binding CardViewportWidth}" Y2="25" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="55" X2="{Binding CardViewportWidth}" Y2="55" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
+                                    <Line X1="0" Y1="80" X2="{Binding CardViewportWidth}" Y2="80" Stroke="{DynamicResource BrushChartGridline}" StrokeThickness="1" StrokeDashArray="2 4" />
 
                                     <Grid ClipToBounds="False">
                                         <Grid.RenderTransform>
                                             <TranslateTransform x:Name="ChartTranslateTransform5" X="0" />
                                         </Grid.RenderTransform>
 
-                                        <Path Data="{Binding NetAreaGeometry}">
-                                            <Path.Fill>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#33F2777C" Offset="0.0" />
-                                                    <GradientStop Color="#00F2777C" Offset="1.0" />
-                                                </LinearGradientBrush>
-                                            </Path.Fill>
-                                        </Path>
+                                        <Path Data="{Binding NetAreaGeometry}" Fill="{DynamicResource BrushChartNetArea}" />
                                         <Path Data="{Binding NetCurveGeometry}" Stroke="{DynamicResource BrushAccentDanger}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
                                     </Grid>
                                     <Border HorizontalAlignment="Right" Width="1" Background="{DynamicResource BrushAccentDanger}" Opacity="0.3" IsHitTestVisible="False" />
@@ -1364,21 +1403,47 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
-                        <TextBlock Text="Top CPU Consumers"
-                                   FontSize="13"
-                                   FontWeight="SemiBold"
-                                   FontFamily="{DynamicResource FontFamilyUI}"
-                                   Foreground="{DynamicResource BrushTextPrimary}"
-                                   Margin="0,0,0,12" />
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="24" Height="24" CornerRadius="6"
+                                        Background="{DynamicResource BrushAccentPrimarySoft}"
+                                        Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconCpuGeometry}"
+                                          Stroke="{DynamicResource BrushAccentPrimary}"
+                                          StrokeThickness="1.5"
+                                          Width="12" Height="12"
+                                          Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="Top CPU Consumers"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                           Foreground="{DynamicResource BrushTextPrimary}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right"
+                                    Background="{DynamicResource BrushBadgeBackground}"
+                                    BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="6,2">
+                                <TextBlock Text="TOP 5"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
+                                           Foreground="{DynamicResource BrushAccentPrimary}" />
+                            </Border>
+                        </Grid>
 
                         <ItemsControl ItemsSource="{Binding TopCpuProcesses}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,0,0,9">
+                                    <Grid Margin="0,0,0,10">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
@@ -1391,32 +1456,33 @@
                                         <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name, FallbackValue='—'}"
                                                        FontSize="12"
-                                                       FontWeight="Medium"
+                                                       FontWeight="SemiBold"
                                                        FontFamily="{DynamicResource FontFamilyUI}"
                                                        Foreground="{DynamicResource BrushTextPrimary}"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding Subtext, FallbackValue='PID —'}"
                                                        FontSize="10"
-                                                       FontFamily="{DynamicResource FontFamilyNumeric}"
+                                                       FontFamily="{DynamicResource FontFamilyCode}"
                                                        Foreground="{DynamicResource BrushTextTertiary}"
-                                                       Margin="0,1,0,0" />
+                                                       Margin="0,2,0,0" />
                                         </StackPanel>
 
                                         <TextBlock Grid.Row="0" Grid.Column="1"
                                                    Text="{Binding ValueDisplay, FallbackValue='0.0%'}"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold"
+                                                   FontSize="12.5"
+                                                   FontWeight="Bold"
                                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                                    Foreground="{DynamicResource BrushAccentPrimary}"
                                                    VerticalAlignment="Center" />
 
                                         <!-- Horizontal Resource Bar -->
-                                        <ProgressBar Grid.Row="1" Grid.ColumnSpan="2"
-                                                     Margin="0,4,0,0" Height="3"
-                                                     Value="{Binding PercentValue, Mode=OneWay, FallbackValue=0}" Maximum="100"
-                                                     Foreground="{DynamicResource BrushAccentPrimary}"
-                                                     Background="{DynamicResource BrushBorderSubtle}"
-                                                     BorderThickness="0" />
+                                        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,5,0,0" Height="4" CornerRadius="2" Background="{DynamicResource BrushSurfaceSubtle}" ClipToBounds="True">
+                                            <ProgressBar Height="4"
+                                                         Value="{Binding PercentValue, Mode=OneWay, FallbackValue=0}" Maximum="100"
+                                                         Foreground="{DynamicResource BrushAccentPrimary}"
+                                                         Background="Transparent"
+                                                         BorderThickness="0" />
+                                        </Border>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -1429,21 +1495,47 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
-                        <TextBlock Text="Top Memory Consumers"
-                                   FontSize="13"
-                                   FontWeight="SemiBold"
-                                   FontFamily="{DynamicResource FontFamilyUI}"
-                                   Foreground="{DynamicResource BrushTextPrimary}"
-                                   Margin="0,0,0,12" />
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="24" Height="24" CornerRadius="6"
+                                        Background="{DynamicResource BrushAccentSecondarySoft}"
+                                        Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconActivityGeometry}"
+                                          Stroke="{DynamicResource BrushAccentSecondary}"
+                                          StrokeThickness="1.5"
+                                          Width="12" Height="12"
+                                          Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="Top Memory Consumers"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                           Foreground="{DynamicResource BrushTextPrimary}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right"
+                                    Background="{DynamicResource BrushBadgeBackground}"
+                                    BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="6,2">
+                                <TextBlock Text="TOP 5"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
+                                           Foreground="{DynamicResource BrushAccentSecondary}" />
+                            </Border>
+                        </Grid>
 
                         <ItemsControl ItemsSource="{Binding TopRamProcesses}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,0,0,9">
+                                    <Grid Margin="0,0,0,10">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
@@ -1456,32 +1548,33 @@
                                         <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name, FallbackValue='—'}"
                                                        FontSize="12"
-                                                       FontWeight="Medium"
+                                                       FontWeight="SemiBold"
                                                        FontFamily="{DynamicResource FontFamilyUI}"
                                                        Foreground="{DynamicResource BrushTextPrimary}"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding Subtext, FallbackValue='PID —'}"
                                                        FontSize="10"
-                                                       FontFamily="{DynamicResource FontFamilyNumeric}"
+                                                       FontFamily="{DynamicResource FontFamilyCode}"
                                                        Foreground="{DynamicResource BrushTextTertiary}"
-                                                       Margin="0,1,0,0" />
+                                                       Margin="0,2,0,0" />
                                         </StackPanel>
 
                                         <TextBlock Grid.Row="0" Grid.Column="1"
                                                    Text="{Binding ValueDisplay, FallbackValue='0 MB'}"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold"
+                                                   FontSize="12.5"
+                                                   FontWeight="Bold"
                                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                                    Foreground="{DynamicResource BrushAccentSecondary}"
                                                    VerticalAlignment="Center" />
 
                                         <!-- Horizontal Resource Bar -->
-                                        <ProgressBar Grid.Row="1" Grid.ColumnSpan="2"
-                                                     Margin="0,4,0,0" Height="3"
-                                                     Value="{Binding PercentValue, Mode=OneWay, FallbackValue=0}" Maximum="100"
-                                                     Foreground="{DynamicResource BrushAccentSecondary}"
-                                                     Background="{DynamicResource BrushBorderSubtle}"
-                                                     BorderThickness="0" />
+                                        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,5,0,0" Height="4" CornerRadius="2" Background="{DynamicResource BrushSurfaceSubtle}" ClipToBounds="True">
+                                            <ProgressBar Height="4"
+                                                         Value="{Binding PercentValue, Mode=OneWay, FallbackValue=0}" Maximum="100"
+                                                         Foreground="{DynamicResource BrushAccentSecondary}"
+                                                         Background="Transparent"
+                                                         BorderThickness="0" />
+                                        </Border>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -1494,21 +1587,47 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
-                        <TextBlock Text="Top GPU Consumers"
-                                   FontSize="13"
-                                   FontWeight="SemiBold"
-                                   FontFamily="{DynamicResource FontFamilyUI}"
-                                   Foreground="{DynamicResource BrushTextPrimary}"
-                                   Margin="0,0,0,12" />
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="24" Height="24" CornerRadius="6"
+                                        Background="{DynamicResource BrushAccentPrimarySoft}"
+                                        Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <Path Data="M 3,6 L 21,6 L 21,18 L 3,18 Z M 6,9 L 10,9 L 10,15 L 6,15 Z M 14,9 L 18,9 L 18,15 L 14,15 Z"
+                                          Stroke="{DynamicResource BrushAccentPrimary}"
+                                          StrokeThickness="1.5"
+                                          Width="12" Height="12"
+                                          Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="Top GPU Consumers"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                           Foreground="{DynamicResource BrushTextPrimary}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right"
+                                    Background="{DynamicResource BrushBadgeBackground}"
+                                    BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="6,2">
+                                <TextBlock Text="TOP 5"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
+                                           Foreground="{DynamicResource BrushAccentPrimary}" />
+                            </Border>
+                        </Grid>
 
                         <ItemsControl ItemsSource="{Binding TopGpuProcesses}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,0,0,9">
+                                    <Grid Margin="0,0,0,10">
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
@@ -1521,32 +1640,33 @@
                                         <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name, FallbackValue='—'}"
                                                        FontSize="12"
-                                                       FontWeight="Medium"
+                                                       FontWeight="SemiBold"
                                                        FontFamily="{DynamicResource FontFamilyUI}"
                                                        Foreground="{DynamicResource BrushTextPrimary}"
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding Subtext, FallbackValue='PID —'}"
                                                        FontSize="10"
-                                                       FontFamily="{DynamicResource FontFamilyNumeric}"
+                                                       FontFamily="{DynamicResource FontFamilyCode}"
                                                        Foreground="{DynamicResource BrushTextTertiary}"
-                                                       Margin="0,1,0,0" />
+                                                       Margin="0,2,0,0" />
                                         </StackPanel>
 
                                         <TextBlock Grid.Row="0" Grid.Column="1"
                                                    Text="{Binding ValueDisplay, FallbackValue='0.0%'}"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold"
+                                                   FontSize="12.5"
+                                                   FontWeight="Bold"
                                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                                    Foreground="{DynamicResource BrushAccentPrimary}"
                                                    VerticalAlignment="Center" />
 
                                         <!-- Horizontal Resource Bar -->
-                                        <ProgressBar Grid.Row="1" Grid.ColumnSpan="2"
-                                                     Margin="0,4,0,0" Height="3"
-                                                     Value="{Binding PercentValue, Mode=OneWay, FallbackValue=0}" Maximum="100"
-                                                     Foreground="{DynamicResource BrushAccentPrimary}"
-                                                     Background="{DynamicResource BrushBorderSubtle}"
-                                                     BorderThickness="0" />
+                                        <Border Grid.Row="1" Grid.ColumnSpan="2" Margin="0,5,0,0" Height="4" CornerRadius="2" Background="{DynamicResource BrushSurfaceSubtle}" ClipToBounds="True">
+                                            <ProgressBar Height="4"
+                                                         Value="{Binding PercentValue, Mode=OneWay, FallbackValue=0}" Maximum="100"
+                                                         Foreground="{DynamicResource BrushAccentPrimary}"
+                                                         Background="Transparent"
+                                                         BorderThickness="0" />
+                                        </Border>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -1568,21 +1688,24 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
+                        CornerRadius="14"
                         Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,10">
+                        <Grid Margin="0,0,0,12">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconDatabaseGeometry}"
-                                      Stroke="{DynamicResource BrushAccentWarning}"
-                                      StrokeThickness="1.75"
-                                      Width="16" Height="16"
-                                      Stretch="Uniform"
-                                      Margin="0,0,8,0"
-                                      VerticalAlignment="Center" />
+                                <Border Width="26" Height="26" CornerRadius="6"
+                                        Background="{DynamicResource BrushAccentWarningSoft}"
+                                        Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconDatabaseGeometry}"
+                                          Stroke="{DynamicResource BrushAccentWarning}"
+                                          StrokeThickness="1.75"
+                                          Width="14" Height="14"
+                                          Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
                                 <TextBlock Text="Storage Capacity &amp; Disk I/O"
-                                           FontSize="13"
+                                           FontSize="13.5"
                                            FontWeight="SemiBold"
                                            FontFamily="{DynamicResource FontFamilyUI}"
                                            Foreground="{DynamicResource BrushTextPrimary}"
@@ -1591,24 +1714,24 @@
                             <TextBlock HorizontalAlignment="Right"
                                        Text="{Binding DiskIoDisplay, FallbackValue='0.0 KB/s'}"
                                        FontSize="14"
-                                       FontWeight="SemiBold"
+                                       FontWeight="Bold"
                                        FontFamily="{DynamicResource FontFamilyNumeric}"
                                        Foreground="{DynamicResource BrushAccentWarning}"
                                        VerticalAlignment="Center" />
                         </Grid>
 
                         <!-- Primary System Drive Utilization Meter -->
-                        <Border Background="{DynamicResource BrushSurfaceRaised}"
+                        <Border Background="{DynamicResource BrushSurfaceSubtle}"
                                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Padding="12,10"
-                                Margin="0,0,0,10">
+                                Padding="14,11"
+                                Margin="0,0,0,12">
                             <StackPanel>
-                                <Grid Margin="0,0,0,4">
+                                <Grid Margin="0,0,0,6">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding PrimaryDriveName, FallbackValue='C:'}"
-                                                   FontSize="12"
+                                                   FontSize="12.5"
                                                    FontWeight="SemiBold"
                                                    FontFamily="{DynamicResource FontFamilyUI}"
                                                    Foreground="{DynamicResource BrushTextPrimary}" />
@@ -1619,28 +1742,29 @@
                                     </StackPanel>
                                     <TextBlock HorizontalAlignment="Right"
                                                Text="{Binding PrimaryDriveCapacityDisplay, FallbackValue='0 GB / 0 GB'}"
-                                               FontSize="11"
+                                               FontSize="11.5"
                                                FontWeight="SemiBold"
                                                FontFamily="{DynamicResource FontFamilyNumeric}"
                                                Foreground="{DynamicResource BrushTextSecondary}" />
                                 </Grid>
-                                <ProgressBar Height="5"
-                                             Value="{Binding PrimaryDrivePercent, Mode=OneWay, FallbackValue=0}" Maximum="100"
-                                             Foreground="{DynamicResource BrushAccentWarning}"
-                                             Background="{DynamicResource BrushBorderSubtle}"
-                                             BorderThickness="0"
-                                             Margin="0,4,0,0" />
+                                <Border Height="6" CornerRadius="3" Background="{DynamicResource BrushSurfaceRaised}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0.5" ClipToBounds="True">
+                                    <ProgressBar Height="6"
+                                                 Value="{Binding PrimaryDrivePercent, Mode=OneWay, FallbackValue=0}" Maximum="100"
+                                                 Foreground="{DynamicResource BrushAccentWarning}"
+                                                 Background="Transparent"
+                                                 BorderThickness="0" />
+                                </Border>
                             </StackPanel>
                         </Border>
 
                         <Grid>
                             <TextBlock Text="{Binding DiskIoDetailDisplay, FallbackValue='Active process read + write'}"
-                                       FontSize="10.5"
+                                       FontSize="11"
                                        FontFamily="{DynamicResource FontFamilyUI}"
                                        Foreground="{DynamicResource BrushTextTertiary}" />
                             <TextBlock HorizontalAlignment="Right"
                                        Text="{Binding StoragePartitionsSummary, FallbackValue='Partitions active'}"
-                                       FontSize="10.5"
+                                       FontSize="11"
                                        FontFamily="{DynamicResource FontFamilyUI}"
                                        Foreground="{DynamicResource BrushTextTertiary}" />
                         </Grid>
@@ -1652,21 +1776,24 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
+                        CornerRadius="14"
                         Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,10">
+                        <Grid Margin="0,0,0,12">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Path Data="{StaticResource IconNetworkGeometry}"
-                                      Stroke="{DynamicResource BrushAccentDanger}"
-                                      StrokeThickness="1.75"
-                                      Width="16" Height="16"
-                                      Stretch="Uniform"
-                                      Margin="0,0,8,0"
-                                      VerticalAlignment="Center" />
+                                <Border Width="26" Height="26" CornerRadius="6"
+                                        Background="{DynamicResource BrushAccentDangerSoft}"
+                                        Margin="0,0,10,0" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource IconNetworkGeometry}"
+                                          Stroke="{DynamicResource BrushAccentDanger}"
+                                          StrokeThickness="1.75"
+                                          Width="14" Height="14"
+                                          Stretch="Uniform"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
                                 <TextBlock Text="Network Traffic &amp; Adapter"
-                                           FontSize="13"
+                                           FontSize="13.5"
                                            FontWeight="SemiBold"
                                            FontFamily="{DynamicResource FontFamilyUI}"
                                            Foreground="{DynamicResource BrushTextPrimary}"
@@ -1675,24 +1802,24 @@
                             <TextBlock HorizontalAlignment="Right"
                                        Text="{Binding NetworkDisplay, FallbackValue='0.0 KB/s'}"
                                        FontSize="14"
-                                       FontWeight="SemiBold"
+                                       FontWeight="Bold"
                                        FontFamily="{DynamicResource FontFamilyNumeric}"
                                        Foreground="{DynamicResource BrushAccentDanger}"
                                        VerticalAlignment="Center" />
                         </Grid>
 
                         <!-- Primary Network Adapter Info Box -->
-                        <Border Background="{DynamicResource BrushSurfaceRaised}"
+                        <Border Background="{DynamicResource BrushSurfaceSubtle}"
                                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Padding="12,10"
-                                Margin="0,0,0,10">
+                                Padding="14,11"
+                                Margin="0,0,0,12">
                             <StackPanel>
-                                <Grid Margin="0,0,0,4">
+                                <Grid Margin="0,0,0,6">
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding NetworkAdapterName, FallbackValue='Wi-Fi'}"
-                                                   FontSize="12"
+                                                   FontSize="12.5"
                                                    FontWeight="SemiBold"
                                                    FontFamily="{DynamicResource FontFamilyUI}"
                                                    Foreground="{DynamicResource BrushTextPrimary}" />
@@ -1703,28 +1830,29 @@
                                     </StackPanel>
                                     <TextBlock HorizontalAlignment="Right"
                                                Text="{Binding NetworkLinkSpeed, FallbackValue='100 Mbps'}"
-                                               FontSize="11"
+                                               FontSize="11.5"
                                                FontWeight="SemiBold"
                                                FontFamily="{DynamicResource FontFamilyNumeric}"
                                                Foreground="{DynamicResource BrushTextSecondary}" />
                                 </Grid>
-                                <ProgressBar Height="5"
-                                             Value="{Binding NetworkProgress, Mode=OneWay, FallbackValue=0}" Maximum="100"
-                                             Foreground="{DynamicResource BrushAccentDanger}"
-                                             Background="{DynamicResource BrushBorderSubtle}"
-                                             BorderThickness="0"
-                                             Margin="0,4,0,0" />
+                                <Border Height="6" CornerRadius="3" Background="{DynamicResource BrushSurfaceRaised}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0.5" ClipToBounds="True">
+                                    <ProgressBar Height="6"
+                                                 Value="{Binding NetworkProgress, Mode=OneWay, FallbackValue=0}" Maximum="100"
+                                                 Foreground="{DynamicResource BrushAccentDanger}"
+                                                 Background="Transparent"
+                                                 BorderThickness="0" />
+                                </Border>
                             </StackPanel>
                         </Border>
 
                         <Grid>
                             <TextBlock Text="{Binding NetworkDetailDisplay, FallbackValue='In: 0.0 KB/s • Out: 0.0 KB/s'}"
-                                       FontSize="10.5"
+                                       FontSize="11"
                                        FontFamily="{DynamicResource FontFamilyUI}"
                                        Foreground="{DynamicResource BrushTextTertiary}" />
                             <TextBlock HorizontalAlignment="Right"
                                        Text="{Binding NetworkAdapterDescription, FallbackValue='Network adapter active'}"
-                                       FontSize="10.5"
+                                       FontSize="11"
                                        FontFamily="{DynamicResource FontFamilyUI}"
                                        Foreground="{DynamicResource BrushTextTertiary}"
                                        TextTrimming="CharacterEllipsis"
@@ -1739,8 +1867,8 @@
                     Background="{DynamicResource BrushSurface}"
                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20,16"
+                    CornerRadius="14"
+                    Padding="20,18"
                     Effect="{StaticResource ClarityCardShadow}">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -1748,17 +1876,20 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                    <Grid Grid.Row="0" Margin="0,0,0,16">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Path Data="{StaticResource IconCpuGeometry}"
-                                  Stroke="{DynamicResource BrushAccentPrimary}"
-                                  StrokeThickness="1.75"
-                                  Width="16" Height="16"
-                                  Stretch="Uniform"
-                                  Margin="0,0,8,0"
-                                  VerticalAlignment="Center" />
+                            <Border Width="26" Height="26" CornerRadius="6"
+                                    Background="{DynamicResource BrushAccentPrimarySoft}"
+                                    Margin="0,0,10,0" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconCpuGeometry}"
+                                      Stroke="{DynamicResource BrushAccentPrimary}"
+                                      StrokeThickness="1.75"
+                                      Width="14" Height="14"
+                                      Stretch="Uniform"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
                             <TextBlock Text="Hardware &amp; System Intelligence"
-                                       FontSize="13"
+                                       FontSize="13.5"
                                        FontWeight="SemiBold"
                                        FontFamily="{DynamicResource FontFamilyUI}"
                                        Foreground="{DynamicResource BrushTextPrimary}"
@@ -1767,13 +1898,13 @@
 
                         <!-- System Health Pill -->
                         <Border HorizontalAlignment="Right"
-                                Background="{DynamicResource BrushSurfaceRaised}"
-                                BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                Background="{DynamicResource BrushBadgeBackground}"
+                                BorderBrush="{DynamicResource BrushBadgeBorder}"
                                 BorderThickness="1"
                                 CornerRadius="12"
-                                Padding="10,4">
+                                Padding="12,5">
                             <StackPanel Orientation="Horizontal">
-                                <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentSecondary}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <Ellipse Width="7" Height="7" Fill="{DynamicResource BrushAccentSecondary}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding HealthStatusText, FallbackValue='Optimal'}"
                                            FontSize="11"
                                            FontWeight="SemiBold"
@@ -1798,24 +1929,25 @@
 
                         <!-- Column 1: System Uptime -->
                         <Border Grid.Column="0"
-                                Background="{DynamicResource BrushSurfaceRaised}"
+                                Background="{DynamicResource BrushSurfaceSubtle}"
                                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Padding="12,10">
+                                Padding="14,12">
                             <StackPanel>
-                                <TextBlock Text="System Uptime"
-                                           FontSize="10.5"
-                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                <TextBlock Text="SYSTEM UPTIME"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
                                            Foreground="{DynamicResource BrushTextTertiary}" />
                                 <TextBlock Text="{Binding UptimeDisplay, FallbackValue='0d 00h 00m'}"
-                                           FontSize="14"
-                                           FontWeight="SemiBold"
+                                           FontSize="15"
+                                           FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyNumeric}"
                                            Foreground="{DynamicResource BrushTextPrimary}"
-                                           Margin="0,3,0,1" />
+                                           Margin="0,5,0,2" />
                                 <TextBlock Text="Kernel timer elapsed"
-                                           FontSize="10"
+                                           FontSize="10.5"
                                            FontFamily="{DynamicResource FontFamilyUI}"
                                            Foreground="{DynamicResource BrushTextTertiary}" />
                             </StackPanel>
@@ -1823,25 +1955,26 @@
 
                         <!-- Column 2: Hardware Summary -->
                         <Border Grid.Column="2"
-                                Background="{DynamicResource BrushSurfaceRaised}"
+                                Background="{DynamicResource BrushSurfaceSubtle}"
                                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Padding="12,10">
+                                Padding="14,12">
                             <StackPanel>
-                                <TextBlock Text="Installed Memory &amp; OS"
-                                           FontSize="10.5"
-                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                <TextBlock Text="INSTALLED MEMORY &amp; OS"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
                                            Foreground="{DynamicResource BrushTextTertiary}" />
                                 <TextBlock Text="{Binding InstalledMemoryDisplay, FallbackValue='16 GB RAM'}"
-                                           FontSize="14"
-                                           FontWeight="SemiBold"
+                                           FontSize="15"
+                                           FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyUI}"
                                            Foreground="{DynamicResource BrushTextPrimary}"
-                                           Margin="0,3,0,1"
+                                           Margin="0,5,0,2"
                                            TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{Binding OsVersion, FallbackValue='Windows 11'}"
-                                           FontSize="10"
+                                           FontSize="10.5"
                                            FontFamily="{DynamicResource FontFamilyUI}"
                                            Foreground="{DynamicResource BrushTextTertiary}"
                                            TextTrimming="CharacterEllipsis" />
@@ -1850,25 +1983,26 @@
 
                         <!-- Column 3: Recent Resource Spikes -->
                         <Border Grid.Column="4"
-                                Background="{DynamicResource BrushSurfaceRaised}"
+                                Background="{DynamicResource BrushSurfaceSubtle}"
                                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Padding="12,10">
+                                Padding="14,12">
                             <StackPanel>
-                                <TextBlock Text="Rolling Peaks &amp; Spikes"
-                                           FontSize="10.5"
-                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                <TextBlock Text="ROLLING PEAKS &amp; SPIKES"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
                                            Foreground="{DynamicResource BrushTextTertiary}" />
                                 <TextBlock Text="{Binding RecentSpikesDisplay, FallbackValue='Peaks: CPU 0% • RAM 0%'}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
+                                           FontSize="13.5"
+                                           FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyNumeric}"
                                            Foreground="{DynamicResource BrushTextPrimary}"
-                                           Margin="0,3,0,1"
+                                           Margin="0,5,0,2"
                                            TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="Rolling 60s activity window"
-                                           FontSize="10"
+                                           FontSize="10.5"
                                            FontFamily="{DynamicResource FontFamilyUI}"
                                            Foreground="{DynamicResource BrushTextTertiary}" />
                             </StackPanel>
@@ -1876,25 +2010,26 @@
 
                         <!-- Column 4: Startup Boot Impact -->
                         <Border Grid.Column="6"
-                                Background="{DynamicResource BrushSurfaceRaised}"
+                                Background="{DynamicResource BrushSurfaceSubtle}"
                                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Padding="12,10">
+                                Padding="14,12">
                             <StackPanel>
-                                <TextBlock Text="Startup Boot Load"
-                                           FontSize="10.5"
-                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                <TextBlock Text="STARTUP BOOT LOAD"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"
+                                           FontFamily="{DynamicResource FontFamilyCode}"
                                            Foreground="{DynamicResource BrushTextTertiary}" />
                                 <TextBlock Text="{Binding StartupImpactSummary, FallbackValue='Active'}"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
+                                           FontSize="13.5"
+                                           FontWeight="Bold"
                                            FontFamily="{DynamicResource FontFamilyUI}"
                                            Foreground="{DynamicResource BrushTextPrimary}"
-                                           Margin="0,3,0,1"
+                                           Margin="0,5,0,2"
                                            TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="Correlation engine v0.2"
-                                           FontSize="10"
+                                           FontSize="10.5"
                                            FontFamily="{DynamicResource FontFamilyUI}"
                                            Foreground="{DynamicResource BrushTextTertiary}" />
                             </StackPanel>

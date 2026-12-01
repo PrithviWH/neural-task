@@ -62,12 +62,13 @@ public class ProcessActionTests
     }
 
     [Fact]
-    public async Task TerminateProcessAsync_SystemIdle_ReturnsAccessDenied()
+    public async Task TerminateProcessAsync_SystemIdle_ReturnsProtectedProcess()
     {
         // PID 0 is System Idle Process
         var result = await _service.TerminateProcessAsync(0);
 
-        Assert.Equal(ProcessTerminationStatus.AccessDenied, result.Status);
+        Assert.Equal(ProcessTerminationStatus.ProtectedProcess, result.Status);
+        Assert.Contains("Idle", result.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -262,5 +263,151 @@ public class ProcessActionTests
         var childResult = result.ProcessResults.FirstOrDefault(r => r.Pid == 2001);
         Assert.NotNull(childResult);
         Assert.Equal(ProcessTerminationStatus.RefusedAmbiguousIdentity, childResult.Status);
+    }
+
+    [Fact]
+    public async Task TerminateProcessAsync_KernelSystem_ReturnsProtectedProcess()
+    {
+        // PID 4 is NT Kernel & System Process
+        var result = await _service.TerminateProcessAsync(4, "System", DateTimeOffset.UtcNow);
+
+        Assert.Equal(ProcessTerminationStatus.ProtectedProcess, result.Status);
+        Assert.Contains("System", result.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(100, "winlogon.exe", @"C:\Windows\System32\winlogon.exe")]
+    [InlineData(101, "csrss.exe", @"C:\Windows\System32\csrss.exe")]
+    [InlineData(102, "smss.exe", @"C:\Windows\System32\smss.exe")]
+    [InlineData(103, "services.exe", @"C:\Windows\System32\services.exe")]
+    [InlineData(104, "lsass.exe", @"C:\Windows\System32\lsass.exe")]
+    [InlineData(105, "svchost.exe", @"C:\Windows\System32\svchost.exe")]
+    [InlineData(106, "dwm.exe", @"C:\Windows\System32\dwm.exe")]
+    public async Task TerminateProcessAsync_CriticalWindowsProcesses_ReturnProtectedProcess(int pid, string name, string path)
+    {
+        var identity = new ProcessIdentity(pid, name, DateTimeOffset.UtcNow, path);
+        var result = await _service.TerminateProcessAsync(identity);
+
+        Assert.Equal(ProcessTerminationStatus.ProtectedProcess, result.Status);
+        Assert.Contains("protected", result.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task TerminateProcessAsync_MasqueradingSvchostInUserDirectory_IsNotBlockedBySystemProtectionPolicy()
+    {
+        // A rogue binary named svchost.exe located in user AppData must not be protected as a system component
+        var userPath = @"C:\Users\TargetUser\AppData\Local\Temp\svchost.exe";
+        var identity = new ProcessIdentity(9999, "svchost.exe", DateTimeOffset.UtcNow, userPath);
+
+        // Service will proceed past policy check to open process (which is nonexistent) and return AlreadyExited
+        var result = await _service.TerminateProcessAsync(identity);
+
+        Assert.NotEqual(ProcessTerminationStatus.ProtectedProcess, result.Status);
+        Assert.Equal(ProcessTerminationStatus.AlreadyExited, result.Status);
+    }
+
+    [Fact]
+    public async Task TerminateProcessAsync_ExecutablePathMismatch_DetectsMismatchAndAborts()
+    {
+        var currentProc = Process.GetCurrentProcess();
+        var fakePath = @"C:\FakeDirectory\different_executable.exe";
+        var identity = new ProcessIdentity(currentProc.Id, currentProc.ProcessName, currentProc.StartTime, fakePath);
+
+        var result = await _service.TerminateProcessAsync(identity);
+
+        Assert.Equal(ProcessTerminationStatus.IdentityMismatch, result.Status);
+        Assert.Contains("Executable path mismatch detected", result.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task TerminateProcessAsync_ExecutablePathCannotBeVerified_ReturnsValidationFailed()
+    {
+        var currentProc = Process.GetCurrentProcess();
+        var requiredPath = @"C:\Some\Expected\Path.exe";
+        var identity = new ProcessIdentity(currentProc.Id, currentProc.ProcessName, currentProc.StartTime, requiredPath);
+
+        // Accessor returns null simulating unreadable executable path
+        var restrictedService = new ProcessActionService(
+            executablePathAccessor: _ => null);
+
+        var result = await restrictedService.TerminateProcessAsync(identity);
+
+        Assert.Equal(ProcessTerminationStatus.ValidationFailed, result.Status);
+        Assert.Contains("could not be verified", result.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task TerminateTreeAsync_ChildProcessIdentityMismatch_SafelyAbortsEntireTree()
+    {
+        var currentProc = Process.GetCurrentProcess();
+        var t0 = DateTimeOffset.UtcNow;
+        var t1 = t0.AddMinutes(1);
+
+        // Root is synthetic PID 8000, Child is current process ID but with mismatched expected start time
+        var snapshots = new List<ProcessSnapshot>
+        {
+            new ProcessSnapshot(8000, "root_app.exe", 0, 1.0, 100, 0, 0, t0, null, false),
+            new ProcessSnapshot(currentProc.Id, currentProc.ProcessName, 8000, 1.0, 100, 0, 0, t1, null, false)
+        };
+
+        // Custom start time accessor returns currentProc.StartTime (which differs from t1)
+        var serviceWithRecycledChild = new ProcessActionService(
+            startTimeAccessor: p => p.Id == currentProc.Id ? t0.AddHours(-1) : t0);
+
+        var rootIdentity = new ProcessIdentity(8000, "root_app.exe", t0);
+        var result = await serviceWithRecycledChild.TerminateTreeAsync(rootIdentity, snapshots);
+
+        Assert.False(result.OverallSuccess);
+        Assert.NotEmpty(result.ProcessResults);
+        var childResult = result.ProcessResults.FirstOrDefault(r => r.Pid == currentProc.Id);
+        Assert.NotNull(childResult);
+        Assert.Equal(ProcessTerminationStatus.IdentityMismatch, childResult.Status);
+    }
+
+    [Fact]
+    public async Task TerminateProcessAsync_RealUserProcess_TerminatesSuccessfully()
+    {
+        var psi = new ProcessStartInfo
+        {
+            FileName = "cmd.exe",
+            Arguments = "/c timeout 30 >nul",
+            CreateNoWindow = true,
+            UseShellExecute = false
+        };
+
+        using var proc = Process.Start(psi);
+        Assert.NotNull(proc);
+
+        try
+        {
+            await Task.Delay(200);
+            var identity = new ProcessIdentity(proc.Id, proc.ProcessName, new DateTimeOffset(proc.StartTime));
+            var result = await _service.TerminateProcessAsync(identity);
+
+            Assert.Equal(ProcessTerminationStatus.Success, result.Status);
+            Assert.Contains("Successfully terminated", result.Message);
+            Assert.True(proc.HasExited);
+        }
+        finally
+        {
+            if (!proc.HasExited)
+            {
+                try { proc.Kill(); } catch { }
+            }
+        }
+    }
+
+    [Fact]
+    public async Task TerminateProcessAsync_AccessDenied_ReturnsAccessDenied()
+    {
+        var currentProc = Process.GetCurrentProcess();
+        var restrictedService = new ProcessActionService(
+            processKiller: _ => throw new System.ComponentModel.Win32Exception(5, "Access is denied"));
+
+        var identity = new ProcessIdentity(currentProc.Id, currentProc.ProcessName, currentProc.StartTime);
+        var result = await restrictedService.TerminateProcessAsync(identity);
+
+        Assert.Equal(ProcessTerminationStatus.AccessDenied, result.Status);
+        Assert.Contains("Access denied", result.Message, StringComparison.OrdinalIgnoreCase);
     }
 }

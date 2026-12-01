@@ -210,7 +210,12 @@ public class ProcessViewModelTests
     [Fact]
     public void DashboardViewModel_SelectsTopCpuAndMemoryProcesses()
     {
-        var vm = new DashboardViewModel();
+        var vm = new DashboardViewModel(
+            new HistoryStore(),
+            new ExportService(),
+            GpuMetricsService.Instance,
+            StorageInfoService.Instance,
+            NetworkInfoService.Instance);
         var sys = new SystemMetricsSnapshot(
             CpuPercent: 25.0,
             TotalMemoryBytes: 32_000_000_000,
@@ -492,6 +497,22 @@ public class ProcessViewModelTests
         public bool TerminateCalled { get; private set; }
 
         public ProcessTree BuildTree(IReadOnlyList<ProcessSnapshot> snapshots) => ProcessTreeBuilder.BuildTree(snapshots);
+
+        public Task<ProcessTerminationResult> TerminateProcessAsync(
+            ProcessIdentity identity,
+            TimeSpan? timeout = null,
+            CancellationToken cancellationToken = default)
+        {
+            return TerminateProcessAsync(identity.Pid, identity.ProcessName, identity.StartTime, timeout, cancellationToken);
+        }
+
+        public Task<TreeTerminationResult> TerminateTreeAsync(
+            ProcessIdentity rootIdentity,
+            IReadOnlyList<ProcessSnapshot> currentSnapshots,
+            CancellationToken cancellationToken = default)
+        {
+            return TerminateTreeAsync(rootIdentity.Pid, currentSnapshots, cancellationToken);
+        }
 
         public async Task<ProcessTerminationResult> TerminateProcessAsync(
             int pid,

@@ -313,8 +313,8 @@
                     Background="{DynamicResource BrushSurface}"
                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1"
-                    CornerRadius="10"
-                    Padding="18,14"
+                    CornerRadius="14"
+                    Padding="18,16"
                     Effect="{StaticResource ClarityCardShadow}">
                 <StackPanel>
                     <Grid Margin="0,0,0,4">
@@ -335,9 +335,9 @@
                         </Border>
                     </Grid>
                     <TextBlock Text="{Binding TotalStartupApps}"
-                               FontSize="26"
+                               FontSize="28"
                                FontWeight="Bold"
-                               FontFamily="{DynamicResource FontFamilyCode}"
+                               FontFamily="{DynamicResource FontFamilyNumeric}"
                                Foreground="{DynamicResource BrushAccentPrimary}"
                                Margin="0,2,0,0" />
                     <TextBlock Text="Registry &amp; shell startup folders"
@@ -353,8 +353,8 @@
                     Background="{DynamicResource BrushSurface}"
                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1"
-                    CornerRadius="10"
-                    Padding="18,14"
+                    CornerRadius="14"
+                    Padding="18,16"
                     Effect="{StaticResource ClarityCardShadow}">
                 <StackPanel>
                     <Grid Margin="0,0,0,4">
@@ -376,13 +376,13 @@
                     </Grid>
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                         <TextBlock Text="{Binding AverageImpactScore}"
-                                   FontSize="26"
+                                   FontSize="28"
                                    FontWeight="Bold"
-                                   FontFamily="{DynamicResource FontFamilyCode}"
+                                   FontFamily="{DynamicResource FontFamilyNumeric}"
                                    Foreground="{DynamicResource BrushAccentSecondary}" />
                         <TextBlock Text="/ 100"
                                    FontSize="12"
-                                   FontFamily="{DynamicResource FontFamilyCode}"
+                                   FontFamily="{DynamicResource FontFamilyNumeric}"
                                    Foreground="{DynamicResource BrushTextTertiary}"
                                    VerticalAlignment="Bottom"
                                    Margin="4,0,0,4" />
@@ -400,8 +400,8 @@
                     Background="{DynamicResource BrushSurface}"
                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1"
-                    CornerRadius="10"
-                    Padding="18,14"
+                    CornerRadius="14"
+                    Padding="18,16"
                     Effect="{StaticResource ClarityCardShadow}">
                 <StackPanel>
                     <Grid Margin="0,0,0,4">
@@ -422,9 +422,9 @@
                         </Border>
                     </Grid>
                     <TextBlock Text="{Binding HighImpactCount}"
-                               FontSize="26"
+                               FontSize="28"
                                FontWeight="Bold"
-                               FontFamily="{DynamicResource FontFamilyCode}"
+                               FontFamily="{DynamicResource FontFamilyNumeric}"
                                Foreground="{DynamicResource BrushAccentWarning}"
                                Margin="0,2,0,0" />
                     <TextBlock Text="Impact rating score ≥ 60 pts"
@@ -533,7 +533,7 @@
         <!-- ========================================================================= -->
         <StackPanel Grid.Row="4" Margin="0,0,0,14">
             <!-- Row 4a: Category Filter Pills -->
-            <Border Background="{DynamicResource BrushSurfaceRaised}"
+            <Border Background="{DynamicResource BrushSurfaceSubtle}"
                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1"
                     CornerRadius="8"
@@ -666,11 +666,11 @@
 
                 <!-- Search Input with Clear Button -->
                 <Border Grid.Column="0"
-                        Background="{DynamicResource BrushSurface}"
+                        Background="{DynamicResource BrushSearchBackground}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Padding="10,7"
+                        Padding="12,7"
                         Margin="0,0,12,0">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -770,14 +770,14 @@
                                     Background="{DynamicResource BrushSurface}"
                                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                                     BorderThickness="1"
-                                    CornerRadius="10"
-                                    Padding="16,14"
+                                    CornerRadius="12"
+                                    Padding="18,15"
                                     Effect="{StaticResource ClarityCardShadow}">
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Style.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+                                                <Setter Property="Background" Value="{DynamicResource BrushSurfaceSubtle}" />
                                                 <Setter Property="BorderBrush" Value="{DynamicResource BrushBorderStrong}" />
                                             </Trigger>
                                         </Style.Triggers>
@@ -817,9 +817,9 @@
 
                                         <!-- Native App Icon Container -->
                                         <Border Grid.Column="1"
-                                                Width="38" Height="38"
-                                                CornerRadius="9"
-                                                Background="{DynamicResource BrushSurfaceRaised}"
+                                                Width="40" Height="40"
+                                                CornerRadius="10"
+                                                Background="{DynamicResource BrushSurfaceSubtle}"
                                                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                                                 BorderThickness="1"
                                                 Margin="0,0,14,0"
@@ -852,8 +852,8 @@
 
                                                 <!-- Source Badge -->
                                                 <Border Margin="10,0,0,0"
-                                                        Background="{DynamicResource BrushSurfaceRaised}"
-                                                        BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                                        Background="{DynamicResource BrushBadgeBackground}"
+                                                        BorderBrush="{DynamicResource BrushBadgeBorder}"
                                                         BorderThickness="1"
                                                         CornerRadius="4"
                                                         Padding="6,2"
@@ -866,20 +866,20 @@
 
                                                 <!-- Live Running Indicator -->
                                                 <Border Margin="6,0,0,0"
-                                                        Background="#1810B981"
-                                                        BorderBrush="#3510B981"
+                                                        Background="{DynamicResource BrushAccentSecondarySoft}"
+                                                        BorderBrush="{DynamicResource BrushAccentSecondary}"
                                                         BorderThickness="1"
                                                         CornerRadius="4"
                                                         Padding="6,2"
                                                         VerticalAlignment="Center"
                                                         Visibility="{Binding IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Ellipse Width="5" Height="5" Fill="#10B981" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                                        <Ellipse Width="5" Height="5" Fill="{DynamicResource BrushAccentSecondary}" Margin="0,0,5,0" VerticalAlignment="Center" />
                                                         <TextBlock Text="{Binding RunningDisplay}"
                                                                    FontSize="9.5"
                                                                    FontWeight="SemiBold"
                                                                    FontFamily="{DynamicResource FontFamilyCode}"
-                                                                   Foreground="#10B981" />
+                                                                   Foreground="{DynamicResource BrushAccentSecondary}" />
                                                     </StackPanel>
                                                 </Border>
                                             </StackPanel>
@@ -989,10 +989,10 @@
                                     <Border Grid.Row="1"
                                             Margin="0,14,0,0"
                                             Padding="16,14"
-                                            Background="{DynamicResource BrushSurfaceRaised}"
+                                            Background="{DynamicResource BrushSurfaceSubtle}"
                                             BorderBrush="{DynamicResource BrushBorderSubtle}"
                                             BorderThickness="1"
-                                            CornerRadius="8"
+                                            CornerRadius="10"
                                             Visibility="{Binding IsExpanded, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <StackPanel>
                                             <!-- Drawer Title -->
@@ -1007,7 +1007,7 @@
                                                           StrokeThickness="1.5"
                                                           Width="13" Height="13" Stretch="Uniform"
                                                           Margin="0,0,6,0" VerticalAlignment="Center" />
-                                                    <TextBlock Text="MEASURED BOOT TELEMETRY BREAKDOWN"
+                                                    <TextBlock Text="BOOT IMPACT &amp; TELEMETRY BREAKDOWN"
                                                                FontSize="9.5"
                                                                FontWeight="Bold"
                                                                FontFamily="{DynamicResource FontFamilyCode}"
@@ -1021,6 +1021,46 @@
                                                            Foreground="{DynamicResource BrushTextTertiary}"
                                                            VerticalAlignment="Center" />
                                             </Grid>
+
+                                            <!-- Metadata Provenance Bar: Origin, Confidence, Methodology -->
+                                            <WrapPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                                <!-- Origin Pill -->
+                                                <Border Background="{Binding OriginBadgeBackground}"
+                                                        CornerRadius="4"
+                                                        Padding="6,2"
+                                                        Margin="0,0,6,4">
+                                                    <TextBlock Text="{Binding OriginDisplay}"
+                                                               FontSize="9"
+                                                               FontWeight="Bold"
+                                                               FontFamily="{DynamicResource FontFamilyCode}"
+                                                               Foreground="{Binding OriginBadgeBrush}" />
+                                                </Border>
+
+                                                <!-- Confidence Pill -->
+                                                <Border Background="{Binding ConfidenceBadgeBackground}"
+                                                        CornerRadius="4"
+                                                        Padding="6,2"
+                                                        Margin="0,0,6,4">
+                                                    <TextBlock Text="{Binding ConfidenceDisplay}"
+                                                               FontSize="9"
+                                                               FontWeight="SemiBold"
+                                                               FontFamily="{DynamicResource FontFamilyUI}"
+                                                               Foreground="{Binding ConfidenceBadgeBrush}" />
+                                                </Border>
+
+                                                <!-- Methodology Pill -->
+                                                <Border Background="{DynamicResource BrushSurface}"
+                                                        BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4"
+                                                        Padding="6,2"
+                                                        Margin="0,0,0,4">
+                                                    <TextBlock Text="{Binding Methodology, StringFormat='Methodology: {0}'}"
+                                                               FontSize="9"
+                                                               FontFamily="{DynamicResource FontFamilyUI}"
+                                                               Foreground="{DynamicResource BrushTextTertiary}" />
+                                                </Border>
+                                            </WrapPanel>
 
                                             <!-- 3 Telemetry HUD Blocks -->
                                             <Grid Margin="0,0,0,10">
@@ -1044,9 +1084,9 @@
                                                             <TextBlock Text="INIT DURATION" FontSize="9" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushTextTertiary}" />
                                                             <Path HorizontalAlignment="Right" Data="{StaticResource IconActivityGeometry}" Stroke="{DynamicResource BrushTextSecondary}" StrokeThickness="1.4" Width="11" Height="11" Stretch="Uniform" Opacity="0.7" />
                                                         </Grid>
-                                                        <TextBlock Text="{Binding ActiveDurationSeconds, StringFormat='{}{0:0.0}s active'}"
+                                                        <TextBlock Text="{Binding ActiveDurationDisplay}"
                                                                    FontSize="14" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,2,0,2" />
-                                                        <TextBlock Text="{Binding BootDelaySeconds, StringFormat='Boot delay: {0:0.0}s'}"
+                                                        <TextBlock Text="{Binding BootDelayDisplay}"
                                                                    FontSize="9.5" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushTextTertiary}" />
                                                     </StackPanel>
                                                 </Border>
@@ -1063,7 +1103,7 @@
                                                             <TextBlock Text="CPU EXECUTION" FontSize="9" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushTextTertiary}" />
                                                             <Path HorizontalAlignment="Right" Data="{StaticResource IconCpuGeometry}" Stroke="{DynamicResource BrushAccentSecondary}" StrokeThickness="1.4" Width="11" Height="11" Stretch="Uniform" Opacity="0.85" />
                                                         </Grid>
-                                                        <TextBlock Text="{Binding CpuTimeSeconds, StringFormat='{}{0:0.00}s'}"
+                                                        <TextBlock Text="{Binding CpuTimeDisplay}"
                                                                    FontSize="14" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushAccentSecondary}" Margin="0,2,0,2" />
                                                         <TextBlock Text="Core execution load share"
                                                                    FontSize="9.5" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextTertiary}" />
@@ -1090,18 +1130,33 @@
                                                 </Border>
                                             </Grid>
 
-                                            <!-- Human-readable Explanation Summary -->
+                                            <!-- Human-readable Explanation Summary & Factors -->
                                             <Border Background="{DynamicResource BrushSurface}"
                                                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                                                     BorderThickness="1"
                                                     CornerRadius="6"
                                                     Padding="12,9"
                                                     Margin="0,0,0,8">
-                                                <TextBlock Text="{Binding Summary}"
-                                                           FontSize="11"
-                                                           FontFamily="{DynamicResource FontFamilyUI}"
-                                                           Foreground="{DynamicResource BrushTextPrimary}"
-                                                           TextWrapping="Wrap" />
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Summary}"
+                                                               FontSize="11"
+                                                               FontFamily="{DynamicResource FontFamilyUI}"
+                                                               Foreground="{DynamicResource BrushTextPrimary}"
+                                                               TextWrapping="Wrap" />
+                                                    <!-- Scoring Factors Breakdown -->
+                                                    <ItemsControl ItemsSource="{Binding ScoringFactors}"
+                                                                 Visibility="{Binding HasScoringFactors, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                 Margin="0,6,0,0">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <StackPanel Orientation="Horizontal" Margin="0,2,0,2">
+                                                                    <TextBlock Text="• " FontSize="10.5" Foreground="{DynamicResource BrushAccentPrimary}" />
+                                                                    <TextBlock Text="{Binding}" FontSize="10.5" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextSecondary}" TextWrapping="Wrap" />
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
                                             </Border>
 
                                             <!-- Location Path Chip -->

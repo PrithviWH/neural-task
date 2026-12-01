@@ -23,7 +23,7 @@ public class TrayIconService : IDisposable
     private readonly NotifyIcon _notifyIcon;
     private readonly float[] _history = new float[16];
     private int _historyCount = 0;
-    private IntPtr _previousHIcon = IntPtr.Zero;
+    private Icon? _currentTrayIcon;
     private readonly EventHandler<AppSettings> _settingsChangedHandler;
     private bool _isDisposed = false;
 
@@ -188,21 +188,21 @@ public class TrayIconService : IDisposable
             }
         }
 
-        // Convert GDI+ Bitmap to Native Icon Handle and clean up previous
+        // Convert GDI+ Bitmap to Native Icon Handle and clean up previous managed & native handles
         IntPtr hIcon = bmp.GetHicon();
         try
         {
             using var newIcon = System.Drawing.Icon.FromHandle(hIcon);
-            _notifyIcon.Icon = (System.Drawing.Icon)newIcon.Clone();
+            var clonedIcon = (System.Drawing.Icon)newIcon.Clone();
+            var previousIcon = _currentTrayIcon;
+            _currentTrayIcon = clonedIcon;
+            _notifyIcon.Icon = clonedIcon;
             _notifyIcon.Text = tooltipText;
+            previousIcon?.Dispose();
         }
         finally
         {
-            if (_previousHIcon != IntPtr.Zero)
-            {
-                DestroyIcon(_previousHIcon);
-            }
-            _previousHIcon = hIcon;
+            DestroyIcon(hIcon);
         }
     }
 
@@ -218,10 +218,7 @@ public class TrayIconService : IDisposable
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();
 
-        if (_previousHIcon != IntPtr.Zero)
-        {
-            DestroyIcon(_previousHIcon);
-            _previousHIcon = IntPtr.Zero;
-        }
+        _currentTrayIcon?.Dispose();
+        _currentTrayIcon = null;
     }
 }

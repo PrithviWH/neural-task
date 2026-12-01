@@ -14,17 +14,23 @@ public class BoundedLruCache<TKey, TValue> where TKey : notnull
 {
     private readonly int _maxCapacity;
     private readonly IEqualityComparer<TKey> _comparer;
+    private readonly TimeSpan? _expirationTtl;
     private readonly object _lock = new();
 
     private readonly Dictionary<TKey, LinkedListNode<CacheItem>> _map;
     private readonly LinkedList<CacheItem> _lruList = new();
 
-    private sealed record CacheItem(TKey Key, TValue Value);
+    private sealed record CacheItem(TKey Key, TValue Value, DateTime? ExpirationUtc);
 
     /// <summary>
     /// Gets the maximum configured capacity of the cache.
     /// </summary>
     public int MaxCapacity => _maxCapacity;
+
+    /// <summary>
+    /// Gets the configured entry time-to-live (TTL) expiration, if any.
+    /// </summary>
+    public TimeSpan? ExpirationTtl => _expirationTtl;
 
     /// <summary>
     /// Gets the current number of cached entries.
@@ -45,7 +51,8 @@ public class BoundedLruCache<TKey, TValue> where TKey : notnull
     /// </summary>
     /// <param name="maxCapacity">Maximum number of entries before LRU eviction occurs.</param>
     /// <param name="comparer">Optional key equality comparer (defaults to EqualityComparer.Default).</param>
-    public BoundedLruCache(int maxCapacity = 500, IEqualityComparer<TKey>? comparer = null)
+    /// <param name="expirationTtl">Optional time-to-live expiration interval for cached entries.</param>
+    public BoundedLruCache(int maxCapacity = 500, IEqualityComparer<TKey>? comparer = null, TimeSpan? expirationTtl = null)
     {
         if (maxCapacity <= 0)
         {
@@ -54,11 +61,12 @@ public class BoundedLruCache<TKey, TValue> where TKey : notnull
 
         _maxCapacity = maxCapacity;
         _comparer = comparer ?? EqualityComparer<TKey>.Default;
+        _expirationTtl = expirationTtl;
         _map = new Dictionary<TKey, LinkedListNode<CacheItem>>(_maxCapacity, _comparer);
     }
 
     /// <summary>
-    /// Attempts to retrieve a value from the cache. If found, promotes the entry to Most Recently Used (MRU).
+    /// Attempts to retrieve a value from the cache. If found and not expired, promotes the entry to Most Recently Used (MRU).
     /// </summary>
     public bool TryGetValue(TKey key, out TValue? value)
     {
@@ -68,6 +76,15 @@ public class BoundedLruCache<TKey, TValue> where TKey : notnull
         {
             if (_map.TryGetValue(key, out var node))
             {
+                // Check TTL expiration
+                if (node.Value.ExpirationUtc.HasValue && DateTime.UtcNow >= node.Value.ExpirationUtc.Value)
+                {
+                    _lruList.Remove(node);
+                    _map.Remove(key);
+                    value = default;
+                    return false;
+                }
+
                 // Promote to MRU (head of list)
                 if (node != _lruList.First)
                 {
@@ -94,11 +111,13 @@ public class BoundedLruCache<TKey, TValue> where TKey : notnull
 
         lock (_lock)
         {
+            var expiration = _expirationTtl.HasValue ? DateTime.UtcNow.Add(_expirationTtl.Value) : (DateTime?)null;
+
             if (_map.TryGetValue(key, out var existingNode))
             {
                 // Update existing node and promote to MRU
                 _lruList.Remove(existingNode);
-                var updatedNode = new LinkedListNode<CacheItem>(new CacheItem(key, value));
+                var updatedNode = new LinkedListNode<CacheItem>(new CacheItem(key, value, expiration));
                 _lruList.AddFirst(updatedNode);
                 _map[key] = updatedNode;
                 return;
@@ -112,7 +131,7 @@ public class BoundedLruCache<TKey, TValue> where TKey : notnull
                 _map.Remove(lruNode.Value.Key);
             }
 
-            var newNode = new LinkedListNode<CacheItem>(new CacheItem(key, value));
+            var newNode = new LinkedListNode<CacheItem>(new CacheItem(key, value, expiration));
             _lruList.AddFirst(newNode);
             _map[key] = newNode;
         }

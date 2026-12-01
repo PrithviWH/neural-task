@@ -20,6 +20,7 @@ public static class AppHost
         services.AddSingleton<INetworkStatsProvider, DefaultNetworkStatsProvider>();
         services.AddSingleton<IProcessMonitorService, ProcessMonitorService>();
         services.AddSingleton<ISystemMetricsService, SystemMetricsService>();
+        services.AddSingleton<IProcessSafetyPolicy, ProcessSafetyPolicy>();
         services.AddSingleton<IProcessActionService, ProcessActionService>();
         services.AddSingleton<IProcessInfoService, ProcessInfoService>();
         services.AddSingleton<IStartupScoreEngine, StartupScoreEngine>();
@@ -29,11 +30,20 @@ public static class AppHost
         services.AddSingleton<IGpuMetricsService, GpuMetricsService>();
         services.AddSingleton<IStorageInfoService, StorageInfoService>();
         services.AddSingleton<INetworkInfoService, NetworkInfoService>();
+        services.AddSingleton<ICommandLineSanitizer, CommandLineSanitizer>();
 
         // 2. Application Services
         services.AddSingleton<ISettingsService, JsonSettingsService>();
+        services.AddSingleton<IPluginApprovalStore, FilePluginApprovalStore>();
+        services.AddSingleton<IPluginTrustValidator, PluginTrustValidator>();
         services.AddSingleton<IPluginManager, PluginManager>();
-        services.AddSingleton<ProcessMonitorCoordinator>();
+        services.AddSingleton<ProcessMonitorCoordinator>(sp => new ProcessMonitorCoordinator(
+            sp.GetRequiredService<IProcessMonitorService>(),
+            sp.GetRequiredService<ISystemMetricsService>(),
+            dispatcher: null,
+            gpuMetricsService: sp.GetRequiredService<IGpuMetricsService>(),
+            storageInfoService: sp.GetRequiredService<IStorageInfoService>(),
+            networkInfoService: sp.GetRequiredService<INetworkInfoService>()));
         services.AddSingleton<TrayIconService>();
 
         // 3. Child ViewModel Factories & ViewModels (Transient)
@@ -69,7 +79,16 @@ public static class AppHost
                 settings);
         });
 
-        // 5. Windows
+        // 5. Lifecycle & Shutdown Coordination
+        services.AddSingleton<IAppShutdownCoordinator>(sp =>
+        {
+            var settings = sp.GetRequiredService<ISettingsService>();
+            var history = sp.GetRequiredService<IHistoryStore>();
+            var mainWindowVm = sp.GetRequiredService<MainWindowViewModel>();
+            return new AppShutdownCoordinator(settings, history, mainWindowVm, () => App.HistoryLoadTask);
+        });
+
+        // 6. Windows
         services.AddTransient<MainWindow>();
 
         return services;

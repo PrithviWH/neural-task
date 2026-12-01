@@ -45,4 +45,19 @@ public interface IPluginManager : IDisposable
     /// Safely shuts down and disposes all loaded plugin panels.
     /// </summary>
     void UnloadAll();
+
+    /// <summary>
+    /// Explicitly grants user approval to an unverified plugin and initializes it.
+    /// </summary>
+    void ApprovePlugin(string pluginId);
+
+    /// <summary>
+    /// Revokes user approval for a previously approved plugin, disabling it.
+    /// </summary>
+    void RevokePlugin(string pluginId);
+
+    /// <summary>
+    /// Queries the current trust evaluation status of a plugin.
+    /// </summary>
+    PluginTrustLevel GetPluginTrustLevel(string pluginId);
 }

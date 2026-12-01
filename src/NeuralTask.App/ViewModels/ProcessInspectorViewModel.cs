@@ -69,11 +69,37 @@ public class ProcessInspectorViewModel : ViewModelBase, IDisposable
         }
     }
 
+    private static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static readonly SolidColorBrush FallbackAmber = CreateFrozenBrush(Color.FromRgb(0xF0, 0xA9, 0x4E));
+    private static readonly SolidColorBrush FallbackIndigo = CreateFrozenBrush(Color.FromRgb(0x83, 0x89, 0xFF));
+    private static readonly SolidColorBrush FallbackTeal = CreateFrozenBrush(Color.FromRgb(0x2D, 0xD4, 0xC6));
+    private static readonly SolidColorBrush FallbackSlate = CreateFrozenBrush(Color.FromRgb(0xA3, 0xA7, 0xBA));
+
+    private static readonly SolidColorBrush FallbackAmberSoft = CreateFrozenBrush(Color.FromArgb(0x22, 0xF0, 0xA9, 0x4E));
+    private static readonly SolidColorBrush FallbackIndigoSoft = CreateFrozenBrush(Color.FromArgb(0x22, 0x83, 0x89, 0xFF));
+    private static readonly SolidColorBrush FallbackTealSoft = CreateFrozenBrush(Color.FromArgb(0x22, 0x2D, 0xD4, 0xC6));
+    private static readonly SolidColorBrush FallbackSlateSoft = CreateFrozenBrush(Color.FromArgb(0x18, 0xA3, 0xA7, 0xBA));
+
+    private static Brush ResolveThemeBrush(string key, Brush fallback)
+    {
+        if (Application.Current?.TryFindResource(key) is Brush brush)
+        {
+            return brush;
+        }
+        return fallback;
+    }
+
     public Brush StatusBrush => _item.IsCriticalSystemProcess
-        ? new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B)) // Amber
+        ? ResolveThemeBrush("BrushAccentWarning", FallbackAmber)
         : (_item.IsSystemProcess
-            ? new SolidColorBrush(Color.FromRgb(0x63, 0x66, 0xF1)) // Indigo
-            : new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81))); // Emerald / Teal
+            ? ResolveThemeBrush("BrushAccentPrimary", FallbackIndigo)
+            : ResolveThemeBrush("BrushAccentSecondary", FallbackTeal));
 
     public string CommandLine
     {
@@ -156,18 +182,19 @@ public class ProcessInspectorViewModel : ViewModelBase, IDisposable
     {
         get
         {
-            if (_item.IsCriticalSystemProcess || _item.Pid <= 4) return new SolidColorBrush(Color.FromRgb(0x83, 0x89, 0xFF)); // Indigo
+            if (_item.IsCriticalSystemProcess || _item.Pid <= 4)
+                return ResolveThemeBrush("BrushAccentPrimary", FallbackIndigo);
             if (_publisher.Contains("Self-Signed", StringComparison.OrdinalIgnoreCase) ||
                 _publisher.Contains("Untrusted", StringComparison.OrdinalIgnoreCase))
             {
-                return new SolidColorBrush(Color.FromRgb(0xF0, 0xA9, 0x4E)); // Amber
+                return ResolveThemeBrush("BrushAccentWarning", FallbackAmber);
             }
             if (_isSigned || _publisher.Contains("Verified", StringComparison.OrdinalIgnoreCase) ||
                 _publisher.Contains("Microsoft", StringComparison.OrdinalIgnoreCase))
             {
-                return new SolidColorBrush(Color.FromRgb(0x2D, 0xD4, 0xC6)); // Emerald / Cyan
+                return ResolveThemeBrush("BrushAccentSecondary", FallbackTeal);
             }
-            return new SolidColorBrush(Color.FromRgb(0xA3, 0xA7, 0xBA)); // Slate / Secondary
+            return ResolveThemeBrush("BrushTextSecondary", FallbackSlate);
         }
     }
 
@@ -175,18 +202,19 @@ public class ProcessInspectorViewModel : ViewModelBase, IDisposable
     {
         get
         {
-            if (_item.IsCriticalSystemProcess || _item.Pid <= 4) return new SolidColorBrush(Color.FromArgb(0x22, 0x83, 0x89, 0xFF));
+            if (_item.IsCriticalSystemProcess || _item.Pid <= 4)
+                return ResolveThemeBrush("BrushAccentPrimarySoft", FallbackIndigoSoft);
             if (_publisher.Contains("Self-Signed", StringComparison.OrdinalIgnoreCase) ||
                 _publisher.Contains("Untrusted", StringComparison.OrdinalIgnoreCase))
             {
-                return new SolidColorBrush(Color.FromArgb(0x22, 0xF0, 0xA9, 0x4E));
+                return ResolveThemeBrush("BrushAccentWarningSoft", FallbackAmberSoft);
             }
             if (_isSigned || _publisher.Contains("Verified", StringComparison.OrdinalIgnoreCase) ||
                 _publisher.Contains("Microsoft", StringComparison.OrdinalIgnoreCase))
             {
-                return new SolidColorBrush(Color.FromArgb(0x22, 0x2D, 0xD4, 0xC6));
+                return ResolveThemeBrush("BrushAccentSecondarySoft", FallbackTealSoft);
             }
-            return new SolidColorBrush(Color.FromArgb(0x18, 0xA3, 0xA7, 0xBA));
+            return ResolveThemeBrush("BrushBadgeBackground", FallbackSlateSoft);
         }
     }
 
@@ -379,17 +407,10 @@ public class ProcessInspectorViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Masks sensitive flags (e.g. passwords, tokens, api keys, bearer tokens) from command-line string
     /// to adhere strictly to PRD §6.2: "Do not expose sensitive command-line information unnecessarily."
+    /// Delegates to the centralized CommandLineSanitizer.
     /// </summary>
     public static string SanitizeCommandLine(string? raw)
     {
-        if (string.IsNullOrWhiteSpace(raw)) return "—";
-
-        // Regex matches key=value or --flag value where key is token, password, secret, key, auth
-        string masked = Regex.Replace(
-            raw,
-            @"(?i)(--?(?:token|password|passwd|secret|api[-_]?key|credential|auth)[=:\s]+)([""']?[^\s""']+[""']?)",
-            "$1********");
-
-        return masked;
+        return CommandLineSanitizer.Sanitize(raw);
     }
 }

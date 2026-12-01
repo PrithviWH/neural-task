@@ -21,6 +21,15 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
     private readonly ObservableSnapshotStream _stream = new();
     private readonly object _stateLock = new();
     private readonly SemaphoreSlim _samplingExecutionLock = new(1, 1);
+    private readonly object _healthLock = new();
+
+    private MonitoringHealthState _healthState = MonitoringHealthState.Starting;
+    private DateTimeOffset? _lastSuccessTimestamp;
+    private DateTimeOffset? _lastFailureTimestamp;
+    private int _consecutiveFailureCount = 0;
+    private string? _lastErrorCategory;
+    private DateTimeOffset _lastLoggedFailureTime = DateTimeOffset.MinValue;
+    private static readonly TimeSpan LogThrottleInterval = TimeSpan.FromSeconds(10);
 
     private Dictionary<int, ProcessSampleHistory> _history = new();
     private IReadOnlyList<ProcessSnapshot> _currentSnapshot = Array.Empty<ProcessSnapshot>();
@@ -39,7 +48,26 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
     private Task? _monitorLoopTask;
     private Task? _activeStoppingTask;
 
-    public TimeSpan RefreshInterval { get; set; } = TimeSpan.FromMilliseconds(1000);
+    private TimeSpan _refreshInterval = TimeSpan.FromMilliseconds(1000);
+    public TimeSpan RefreshInterval
+    {
+        get => _refreshInterval;
+        set
+        {
+            if (value <= TimeSpan.Zero || value.TotalMilliseconds < 250)
+            {
+                _refreshInterval = TimeSpan.FromMilliseconds(1000);
+            }
+            else if (value.TotalMilliseconds > 60_000)
+            {
+                _refreshInterval = TimeSpan.FromMilliseconds(60_000);
+            }
+            else
+            {
+                _refreshInterval = value;
+            }
+        }
+    }
 
     public bool IsRunning
     {
@@ -78,6 +106,55 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
         }
     }
 
+    public MonitoringHealthReport HealthReport
+    {
+        get
+        {
+            lock (_healthLock)
+            {
+                var now = _timeSource.UtcNow;
+                bool isStale = false;
+                var state = _healthState;
+
+                if (_lastSuccessTimestamp.HasValue)
+                {
+                    var stalenessThreshold = TimeSpan.FromMilliseconds(Math.Max(2500, RefreshInterval.TotalMilliseconds * 2.5));
+                    if (now - _lastSuccessTimestamp.Value > stalenessThreshold)
+                    {
+                        isStale = true;
+                        if (state == MonitoringHealthState.Healthy)
+                        {
+                            state = MonitoringHealthState.Degraded;
+                        }
+                    }
+                }
+
+                string summary = state switch
+                {
+                    MonitoringHealthState.Starting => "Initializing telemetry monitor...",
+                    MonitoringHealthState.Healthy => "Telemetry monitor healthy",
+                    MonitoringHealthState.Degraded => isStale
+                        ? "Telemetry update delayed (stale)"
+                        : $"Sampling degraded ({_lastErrorCategory ?? "transient failure"})",
+                    MonitoringHealthState.Offline => $"Monitoring offline ({_lastErrorCategory ?? "repeated failures"})",
+                    MonitoringHealthState.Stopped => "Monitoring stopped",
+                    _ => "Unknown status"
+                };
+
+                return new MonitoringHealthReport(
+                    State: state,
+                    LastSuccessTimestamp: _lastSuccessTimestamp,
+                    LastFailureTimestamp: _lastFailureTimestamp,
+                    ConsecutiveFailureCount: _consecutiveFailureCount,
+                    LastErrorCategory: _lastErrorCategory,
+                    IsStale: isStale,
+                    StatusSummary: summary);
+            }
+        }
+    }
+
+    public event Action<MonitoringHealthReport>? HealthStateChanged;
+
     public ProcessMonitorService(
         IProcessDataSampler? sampler = null,
         ITimeSource? timeSource = null,
@@ -104,6 +181,12 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
             var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _loopCts = cts;
             _state = ServiceLifecycleState.Running;
+
+            lock (_healthLock)
+            {
+                _healthState = MonitoringHealthState.Starting;
+            }
+            NotifyHealthChanged(HealthReport);
 
             _monitorLoopTask = Task.Run(async () =>
             {
@@ -162,6 +245,11 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
                     _state = ServiceLifecycleState.Stopped;
                     _monitorLoopTask = null;
                     _loopCts = null;
+                    lock (_healthLock)
+                    {
+                        _healthState = MonitoringHealthState.Stopped;
+                    }
+                    NotifyHealthChanged(HealthReport);
                     return Task.CompletedTask;
                 }
 
@@ -198,6 +286,12 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
                 _loopCts = null;
                 _activeStoppingTask = null;
             }
+
+            lock (_healthLock)
+            {
+                _healthState = MonitoringHealthState.Stopped;
+            }
+            NotifyHealthChanged(HealthReport);
         }
     }
 
@@ -296,23 +390,44 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
 
                     if (_history.TryGetValue(raw.Pid, out var prev))
                     {
-                        var deltaTicks = currentTicks - prev.TimestampTicks;
-                        var deltaSeconds = deltaTicks / ticksPerSecond;
+                        bool isRecycledPid = false;
 
-                        if (deltaSeconds > 0.0001)
+                        // Detect PID recycling based on StartTime or ExecutablePath
+                        if (raw.StartTime.HasValue && prev.StartTime.HasValue &&
+                            Math.Abs((raw.StartTime.Value - prev.StartTime.Value).TotalSeconds) > 1.0)
                         {
-                            var deltaCpuTicks = totalCpuTicks - prev.TotalCpuTicks;
-                            if (deltaCpuTicks > 0)
-                            {
-                                var cpuSecondsConsumed = deltaCpuTicks / HundredNanoSecondsPerSecond;
-                                var rawCpuPercent = (cpuSecondsConsumed / (deltaSeconds * _processorCount)) * 100.0;
-                                cpuPercent = Math.Clamp(Math.Round(rawCpuPercent, 2), 0.0, 100.0);
-                            }
+                            isRecycledPid = true;
+                        }
+                        else if (!string.IsNullOrWhiteSpace(raw.ExecutablePath) && !string.IsNullOrWhiteSpace(prev.ExecutablePath) &&
+                                 !string.Equals(raw.ExecutablePath, prev.ExecutablePath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            isRecycledPid = true;
+                        }
+                        else if (totalCpuTicks < prev.TotalCpuTicks)
+                        {
+                            isRecycledPid = true;
+                        }
 
-                            if (totalDiskBytes >= prev.DiskBytes)
+                        if (!isRecycledPid)
+                        {
+                            var deltaTicks = currentTicks - prev.TimestampTicks;
+                            var deltaSeconds = deltaTicks / ticksPerSecond;
+
+                            if (deltaSeconds > 0.0001)
                             {
-                                var deltaDisk = totalDiskBytes - prev.DiskBytes;
-                                diskBytesPerSec = Math.Round(deltaDisk / deltaSeconds, 2);
+                                var deltaCpuTicks = totalCpuTicks - prev.TotalCpuTicks;
+                                if (deltaCpuTicks > 0)
+                                {
+                                    var cpuSecondsConsumed = deltaCpuTicks / HundredNanoSecondsPerSecond;
+                                    var rawCpuPercent = (cpuSecondsConsumed / (deltaSeconds * _processorCount)) * 100.0;
+                                    cpuPercent = Math.Clamp(Math.Round(rawCpuPercent, 2), 0.0, 100.0);
+                                }
+
+                                if (totalDiskBytes >= prev.DiskBytes)
+                                {
+                                    var deltaDisk = totalDiskBytes - prev.DiskBytes;
+                                    diskBytesPerSec = Math.Round(deltaDisk / deltaSeconds, 2);
+                                }
                             }
                         }
                     }
@@ -321,7 +436,9 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
                         TimestampTicks: currentTicks,
                         TotalCpuTicks: totalCpuTicks,
                         DiskBytes: totalDiskBytes,
-                        NetworkBytes: 0);
+                        NetworkBytes: 0,
+                        StartTime: raw.StartTime,
+                        ExecutablePath: raw.ExecutablePath);
 
                     snapshots.Add(new ProcessSnapshot(
                         Pid: raw.Pid,
@@ -354,11 +471,150 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
                 SnapshotsUpdated?.Invoke(this, snapshots);
             }
 
+            RecordSamplingSuccess();
             return snapshots;
+        }
+        catch (OperationCanceledException)
+        {
+            return _currentSnapshot;
+        }
+        catch (Exception ex)
+        {
+            RecordSamplingFailure(ex);
+            return _currentSnapshot;
         }
         finally
         {
             _samplingExecutionLock.Release();
+        }
+    }
+
+    public void CheckHealth()
+    {
+        MonitoringHealthReport? reportToNotify = null;
+        lock (_healthLock)
+        {
+            if (_lastSuccessTimestamp.HasValue)
+            {
+                var stalenessThreshold = TimeSpan.FromMilliseconds(Math.Max(2500, RefreshInterval.TotalMilliseconds * 2.5));
+                if (_timeSource.UtcNow - _lastSuccessTimestamp.Value > stalenessThreshold)
+                {
+                    if (_healthState == MonitoringHealthState.Healthy)
+                    {
+                        _healthState = MonitoringHealthState.Degraded;
+                    }
+                    reportToNotify = HealthReport;
+                }
+            }
+        }
+
+        if (reportToNotify != null)
+        {
+            NotifyHealthChanged(reportToNotify);
+        }
+    }
+
+    private void RecordSamplingSuccess()
+    {
+        MonitoringHealthReport? reportToNotify = null;
+        lock (_healthLock)
+        {
+            var prevCount = _consecutiveFailureCount;
+            var prevState = _healthState;
+            _lastSuccessTimestamp = _timeSource.UtcNow;
+            _consecutiveFailureCount = 0;
+            _lastErrorCategory = null;
+
+            if (_healthState != MonitoringHealthState.Stopped)
+            {
+                _healthState = MonitoringHealthState.Healthy;
+            }
+
+            if (prevState != MonitoringHealthState.Healthy || prevCount > 0)
+            {
+                reportToNotify = HealthReport;
+                if (prevCount > 0)
+                {
+                    Trace.TraceInformation("ProcessMonitorService: Sampling recovered and transitioned to Healthy.");
+                }
+            }
+        }
+
+        if (reportToNotify != null)
+        {
+            NotifyHealthChanged(reportToNotify);
+        }
+    }
+
+    private void RecordSamplingFailure(Exception ex)
+    {
+        MonitoringHealthReport report;
+        bool shouldLog = false;
+        lock (_healthLock)
+        {
+            var now = _timeSource.UtcNow;
+            _lastFailureTimestamp = now;
+            _consecutiveFailureCount++;
+            _lastErrorCategory = CategorizeException(ex);
+
+            if (_consecutiveFailureCount >= 3)
+            {
+                _healthState = MonitoringHealthState.Offline;
+            }
+            else
+            {
+                _healthState = MonitoringHealthState.Degraded;
+            }
+
+            if (_consecutiveFailureCount == 1 || (now - _lastLoggedFailureTime) >= LogThrottleInterval)
+            {
+                shouldLog = true;
+                _lastLoggedFailureTime = now;
+            }
+
+            report = HealthReport;
+        }
+
+        if (shouldLog)
+        {
+            Trace.TraceWarning($"ProcessMonitorService: Sampling failed ({report.LastErrorCategory}, consecutive failures: {report.ConsecutiveFailureCount}). Health state: {report.State}.");
+        }
+
+        NotifyHealthChanged(report);
+    }
+
+    public static string CategorizeException(Exception ex)
+    {
+        if (ex is UnauthorizedAccessException || ex is System.Security.SecurityException)
+            return "AccessDenied";
+        if (ex is System.ComponentModel.Win32Exception)
+            return "Win32NativeError";
+        if (ex is TimeoutException)
+            return "SamplingTimeout";
+        if (ex is OutOfMemoryException)
+            return "ResourceExhaustion";
+        if (ex is System.IO.IOException)
+            return "DeviceIoError";
+        if (ex is InvalidOperationException)
+            return "InvalidState";
+        return "UnexpectedError";
+    }
+
+    private void NotifyHealthChanged(MonitoringHealthReport report)
+    {
+        var handlers = HealthStateChanged?.GetInvocationList();
+        if (handlers == null) return;
+
+        foreach (var handler in handlers)
+        {
+            try
+            {
+                ((Action<MonitoringHealthReport>)handler)(report);
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"ProcessMonitorService: HealthStateChanged handler threw: {ex}");
+            }
         }
     }
 
@@ -369,9 +625,13 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
         {
             SampleOnce(ct);
         }
-        catch
+        catch (OperationCanceledException)
         {
-            // Never crash background monitoring thread
+            return;
+        }
+        catch (Exception ex)
+        {
+            RecordSamplingFailure(ex);
         }
 
         while (!ct.IsCancellationRequested)
@@ -381,14 +641,15 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
                 await Task.Delay(RefreshInterval, ct).ConfigureAwait(false);
                 if (ct.IsCancellationRequested) break;
                 SampleOnce(ct);
+                CheckHealth();
             }
             catch (OperationCanceledException)
             {
                 break;
             }
-            catch
+            catch (Exception ex)
             {
-                // Silently recover on transient OS query errors
+                RecordSamplingFailure(ex);
             }
         }
     }
@@ -423,6 +684,12 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
                 Trace.TraceError($"Error awaiting monitor loop on disposal: {ex}");
             }
         }
+
+        lock (_healthLock)
+        {
+            _healthState = MonitoringHealthState.Stopped;
+        }
+        NotifyHealthChanged(HealthReport);
 
         // 2. Await active native sampling pass before disposing dependent resources.
         // Direct asynchronous wait without check-then-act or fire-and-forget tasks!
@@ -464,6 +731,12 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
             catch { }
         }
 
+        lock (_healthLock)
+        {
+            _healthState = MonitoringHealthState.Stopped;
+        }
+        NotifyHealthChanged(HealthReport);
+
         // Synchronous bounded wait for active native sampling to complete.
         // Policy: If native sampling cannot be interrupted and does not complete within 2 seconds,
         // we log a warning and do NOT dispose the semaphore or stream out from under the running thread,
@@ -497,5 +770,7 @@ public class ProcessMonitorService : IProcessMonitorService, IDisposable, IAsync
         long TimestampTicks,
         long TotalCpuTicks,
         ulong DiskBytes,
-        ulong NetworkBytes);
+        ulong NetworkBytes,
+        DateTimeOffset? StartTime = null,
+        string? ExecutablePath = null);
 }

@@ -217,34 +217,34 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Spec 1: Adapter Name -->
-                        <Border Grid.Column="0" Background="{DynamicResource BrushSurfaceRaised}" CornerRadius="8" Padding="12,10">
+                        <Border Grid.Column="0" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <StackPanel>
-                                <TextBlock Text="GRAPHICS ADAPTER" FontSize="9.5" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextTertiary}" />
-                                <TextBlock Text="{Binding AdapterName, FallbackValue='DirectX GPU'}" FontSize="12" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="GRAPHICS ADAPTER" FontSize="9.5" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushTextTertiary}" />
+                                <TextBlock Text="{Binding AdapterName, FallbackValue='DirectX GPU'}" FontSize="12.5" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Border>
 
                         <!-- Spec 2: Display Resolution -->
-                        <Border Grid.Column="2" Background="{DynamicResource BrushSurfaceRaised}" CornerRadius="8" Padding="12,10">
+                        <Border Grid.Column="2" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <StackPanel>
-                                <TextBlock Text="ACTIVE DISPLAY MODE" FontSize="9.5" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextTertiary}" />
-                                <TextBlock Text="{Binding DisplayResolution, FallbackValue='1920 x 1080'}" FontSize="12" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="ACTIVE DISPLAY MODE" FontSize="9.5" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushTextTertiary}" />
+                                <TextBlock Text="{Binding DisplayResolution, FallbackValue='1920 x 1080'}" FontSize="12.5" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Border>
 
                         <!-- Spec 3: Driver Version -->
-                        <Border Grid.Column="4" Background="{DynamicResource BrushSurfaceRaised}" CornerRadius="8" Padding="12,10">
+                        <Border Grid.Column="4" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <StackPanel>
-                                <TextBlock Text="DISPLAY DRIVER" FontSize="9.5" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextTertiary}" />
-                                <TextBlock Text="{Binding DriverVersion, FallbackValue='WDDM 3.1'}" FontSize="12" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushAccentSecondary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="DISPLAY DRIVER" FontSize="9.5" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushTextTertiary}" />
+                                <TextBlock Text="{Binding DriverVersion, FallbackValue='WDDM 3.1'}" FontSize="12.5" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushAccentSecondary}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Border>
 
                         <!-- Spec 4: DirectX Feature Level -->
-                        <Border Grid.Column="6" Background="{DynamicResource BrushSurfaceRaised}" CornerRadius="8" Padding="12,10">
+                        <Border Grid.Column="6" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="14,10">
                             <StackPanel>
-                                <TextBlock Text="DIRECTX FEATURE LEVEL" FontSize="9.5" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextTertiary}" />
-                                <TextBlock Text="{Binding DirectXLevel, FallbackValue='Direct3D 12.2'}" FontSize="12" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushAccentPrimary}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="DIRECTX FEATURE LEVEL" FontSize="9.5" FontWeight="Bold" FontFamily="{DynamicResource FontFamilyCode}" Foreground="{DynamicResource BrushTextTertiary}" />
+                                <TextBlock Text="{Binding DirectXLevel, FallbackValue='Direct3D 12.2'}" FontSize="12.5" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushAccentPrimary}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -271,16 +271,16 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
                         <Grid Margin="0,0,0,6">
                             <TextBlock Text="GPU UTILIZATION"
                                        FontSize="10.5"
                                        FontWeight="Bold"
-                                       FontFamily="{DynamicResource FontFamilyUI}"
-                                       Foreground="{DynamicResource BrushTextSecondary}" />
+                                       FontFamily="{DynamicResource FontFamilyCode}"
+                                       Foreground="{DynamicResource BrushTextTertiary}" />
                             <!-- Mini Live Sparkline Inside Card -->
                             <Viewbox HorizontalAlignment="Right" Width="70" Height="18" Stretch="Fill">
                                 <Path Data="{Binding MiniSparklineGeometry}"
@@ -292,7 +292,7 @@
                         </Grid>
 
                         <TextBlock Text="{Binding UtilizationDisplay, FallbackValue='0.0%'}"
-                                   FontSize="26"
+                                   FontSize="28"
                                    FontWeight="Bold"
                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                    Foreground="{DynamicResource BrushAccentPrimary}"
@@ -306,10 +306,13 @@
                         </TextBlock>
 
                         <!-- Progress Bar (0% to 100%) -->
-                        <ProgressBar Value="{Binding UtilizationPercent, Mode=OneWay, FallbackValue=0}"
-                                     Minimum="0" Maximum="100" Height="4"
-                                     Foreground="{DynamicResource BrushAccentPrimary}"
-                                     Margin="0,8,0,0" />
+                        <Border Margin="0,10,0,0" Height="6" CornerRadius="3" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0.5" ClipToBounds="True">
+                            <ProgressBar Value="{Binding UtilizationPercent, Mode=OneWay, FallbackValue=0}"
+                                         Minimum="0" Maximum="100" Height="6"
+                                         Foreground="{DynamicResource BrushAccentPrimary}"
+                                         Background="Transparent"
+                                         BorderThickness="0" />
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -318,16 +321,16 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
                         <Grid Margin="0,0,0,6">
                             <TextBlock Text="VRAM ALLOCATION"
                                        FontSize="10.5"
                                        FontWeight="Bold"
-                                       FontFamily="{DynamicResource FontFamilyUI}"
-                                       Foreground="{DynamicResource BrushTextSecondary}" />
+                                       FontFamily="{DynamicResource FontFamilyCode}"
+                                       Foreground="{DynamicResource BrushTextTertiary}" />
                             <!-- VRAM % Pill -->
                             <Border HorizontalAlignment="Right" Background="{DynamicResource BrushAccentSecondarySoft}" CornerRadius="4" Padding="6,1">
                                 <TextBlock Text="{Binding DedicatedMemoryPercent, StringFormat='{}{0:F1}%', FallbackValue='0.0%'}"
@@ -336,7 +339,7 @@
                         </Grid>
 
                         <TextBlock Text="{Binding DedicatedVramDisplay, FallbackValue='0.4 / 6.0 GB'}"
-                                   FontSize="26"
+                                   FontSize="28"
                                    FontWeight="Bold"
                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                    Foreground="{DynamicResource BrushAccentSecondary}"
@@ -349,10 +352,13 @@
                         </TextBlock>
 
                         <!-- Progress Bar (0% to 100%) -->
-                        <ProgressBar Value="{Binding DedicatedMemoryPercent, Mode=OneWay, FallbackValue=0}"
-                                     Minimum="0" Maximum="100" Height="4"
-                                     Foreground="{DynamicResource BrushAccentSecondary}"
-                                     Margin="0,8,0,0" />
+                        <Border Margin="0,10,0,0" Height="6" CornerRadius="3" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0.5" ClipToBounds="True">
+                            <ProgressBar Value="{Binding DedicatedMemoryPercent, Mode=OneWay, FallbackValue=0}"
+                                         Minimum="0" Maximum="100" Height="6"
+                                         Foreground="{DynamicResource BrushAccentSecondary}"
+                                         Background="Transparent"
+                                         BorderThickness="0" />
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -361,16 +367,16 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
                         <Grid Margin="0,0,0,6">
                             <TextBlock Text="TEMPERATURE"
                                        FontSize="10.5"
                                        FontWeight="Bold"
-                                       FontFamily="{DynamicResource FontFamilyUI}"
-                                       Foreground="{DynamicResource BrushTextSecondary}" />
+                                       FontFamily="{DynamicResource FontFamilyCode}"
+                                       Foreground="{DynamicResource BrushTextTertiary}" />
                             <!-- Threshold Status Pill -->
                             <Border HorizontalAlignment="Right" Background="{Binding TemperatureBadgeBackground}" CornerRadius="4" Padding="6,1">
                                 <TextBlock Text="{Binding TemperatureStatus, FallbackValue='N/A'}"
@@ -380,7 +386,7 @@
 
                         <!-- Big Number Color-Coded -->
                         <TextBlock Text="{Binding TemperatureDisplay, FallbackValue='N/A'}"
-                                   FontSize="26"
+                                   FontSize="28"
                                    FontWeight="Bold"
                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                    Foreground="{Binding TemperatureColor}"
@@ -393,10 +399,13 @@
                         </TextBlock>
 
                         <!-- Progress Bar (0°C to 100°C) -->
-                        <ProgressBar Value="{Binding TemperatureC, Mode=OneWay, FallbackValue=0}"
-                                     Minimum="0" Maximum="100" Height="4"
-                                     Foreground="{Binding TemperatureColor}"
-                                     Margin="0,8,0,0" />
+                        <Border Margin="0,10,0,0" Height="6" CornerRadius="3" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0.5" ClipToBounds="True">
+                            <ProgressBar Value="{Binding TemperatureC, Mode=OneWay, FallbackValue=0}"
+                                         Minimum="0" Maximum="100" Height="6"
+                                         Foreground="{Binding TemperatureColor}"
+                                         Background="Transparent"
+                                         BorderThickness="0" />
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -405,25 +414,25 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1"
-                        CornerRadius="12"
-                        Padding="16,14"
+                        CornerRadius="14"
+                        Padding="18,16"
                         Effect="{StaticResource ClarityCardShadow}">
                     <StackPanel>
                         <Grid Margin="0,0,0,6">
                             <TextBlock Text="POWER DRAW"
                                        FontSize="10.5"
                                        FontWeight="Bold"
-                                       FontFamily="{DynamicResource FontFamilyUI}"
-                                       Foreground="{DynamicResource BrushTextSecondary}" />
+                                       FontFamily="{DynamicResource FontFamilyCode}"
+                                       Foreground="{DynamicResource BrushTextTertiary}" />
                             <!-- TGP Target Pill -->
-                            <Border HorizontalAlignment="Right" Background="{DynamicResource BrushSurfaceRaised}" CornerRadius="4" Padding="6,1">
+                            <Border HorizontalAlignment="Right" Background="{DynamicResource BrushBadgeBackground}" BorderBrush="{DynamicResource BrushBadgeBorder}" BorderThickness="1" CornerRadius="4" Padding="6,1">
                                 <TextBlock Text="{Binding PowerTargetWatts, StringFormat='{}TGP: {0:F0} W', FallbackValue='TGP: 65 W'}"
                                            FontSize="10" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushTextSecondary}" />
                             </Border>
                         </Grid>
 
                         <TextBlock Text="{Binding PowerDisplay, FallbackValue='N/A'}"
-                                   FontSize="26"
+                                   FontSize="28"
                                    FontWeight="Bold"
                                    FontFamily="{DynamicResource FontFamilyNumeric}"
                                    Foreground="{DynamicResource BrushTextPrimary}"
@@ -438,10 +447,13 @@
                         </TextBlock>
 
                         <!-- Power Headroom Bar (0% to 100% of TGP) -->
-                        <ProgressBar Value="{Binding PowerPercent, Mode=OneWay, FallbackValue=0}"
-                                     Minimum="0" Maximum="100" Height="4"
-                                     Foreground="{DynamicResource BrushAccentPrimary}"
-                                     Margin="0,8,0,0" />
+                        <Border Margin="0,10,0,0" Height="6" CornerRadius="3" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0.5" ClipToBounds="True">
+                            <ProgressBar Value="{Binding PowerPercent, Mode=OneWay, FallbackValue=0}"
+                                         Minimum="0" Maximum="100" Height="6"
+                                         Foreground="{DynamicResource BrushAccentPrimary}"
+                                         Background="Transparent"
+                                         BorderThickness="0" />
+                        </Border>
                     </StackPanel>
                 </Border>
             </Grid>
@@ -490,11 +502,11 @@
                                     <ColumnDefinition Width="50" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Ellipse Width="6" Height="6" Fill="#8389FF" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentPrimary}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="3D Rasterization" FontSize="11" FontWeight="Medium" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextPrimary}" />
                                 </StackPanel>
-                                <ProgressBar Grid.Column="1" Value="{Binding Engine3DPercent, Mode=OneWay, FallbackValue=0}" Minimum="0" Maximum="100" Height="4" Foreground="#8389FF" Margin="8,0" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="{Binding Engine3DDisplay, FallbackValue='0.0%'}" FontSize="11" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="#8389FF" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <ProgressBar Grid.Column="1" Value="{Binding Engine3DPercent, Mode=OneWay, FallbackValue=0}" Minimum="0" Maximum="100" Height="4" Foreground="{DynamicResource BrushAccentPrimary}" Margin="8,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding Engine3DDisplay, FallbackValue='0.0%'}" FontSize="11" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushAccentPrimary}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
 
                             <!-- Engine 2: Compute / DirectML -->
@@ -505,11 +517,11 @@
                                     <ColumnDefinition Width="50" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Ellipse Width="6" Height="6" Fill="#C084FC" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentPrimaryHover}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="Compute / DirectML" FontSize="11" FontWeight="Medium" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextPrimary}" />
                                 </StackPanel>
-                                <ProgressBar Grid.Column="1" Value="{Binding EngineComputePercent, Mode=OneWay, FallbackValue=0}" Minimum="0" Maximum="100" Height="4" Foreground="#C084FC" Margin="8,0" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="{Binding EngineComputeDisplay, FallbackValue='0.0%'}" FontSize="11" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="#C084FC" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <ProgressBar Grid.Column="1" Value="{Binding EngineComputePercent, Mode=OneWay, FallbackValue=0}" Minimum="0" Maximum="100" Height="4" Foreground="{DynamicResource BrushAccentPrimaryHover}" Margin="8,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding EngineComputeDisplay, FallbackValue='0.0%'}" FontSize="11" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushAccentPrimaryHover}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
 
                             <!-- Engine 3: Video Encode -->
@@ -520,11 +532,11 @@
                                     <ColumnDefinition Width="50" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Ellipse Width="6" Height="6" Fill="#EC4899" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentDanger}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="Video Encode (NVENC)" FontSize="11" FontWeight="Medium" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextPrimary}" />
                                 </StackPanel>
-                                <ProgressBar Grid.Column="1" Value="{Binding EngineVideoEncodePercent, Mode=OneWay, FallbackValue=0}" Minimum="0" Maximum="100" Height="4" Foreground="#EC4899" Margin="8,0" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="{Binding EngineVideoEncodeDisplay, FallbackValue='0.0%'}" FontSize="11" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="#EC4899" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <ProgressBar Grid.Column="1" Value="{Binding EngineVideoEncodePercent, Mode=OneWay, FallbackValue=0}" Minimum="0" Maximum="100" Height="4" Foreground="{DynamicResource BrushAccentDanger}" Margin="8,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding EngineVideoEncodeDisplay, FallbackValue='0.0%'}" FontSize="11" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushAccentDanger}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
 
                             <!-- Engine 4: Video Decode -->
@@ -535,11 +547,11 @@
                                     <ColumnDefinition Width="50" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Ellipse Width="6" Height="6" Fill="#2DD4C6" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentSecondary}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="Video Decode (NVDEC)" FontSize="11" FontWeight="Medium" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextPrimary}" />
                                 </StackPanel>
-                                <ProgressBar Grid.Column="1" Value="{Binding EngineVideoDecodePercent, Mode=OneWay, FallbackValue=0}" Minimum="0" Maximum="100" Height="4" Foreground="#2DD4C6" Margin="8,0" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="{Binding EngineVideoDecodeDisplay, FallbackValue='0.0%'}" FontSize="11" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="#2DD4C6" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <ProgressBar Grid.Column="1" Value="{Binding EngineVideoDecodePercent, Mode=OneWay, FallbackValue=0}" Minimum="0" Maximum="100" Height="4" Foreground="{DynamicResource BrushAccentSecondary}" Margin="8,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding EngineVideoDecodeDisplay, FallbackValue='0.0%'}" FontSize="11" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushAccentSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
 
                             <!-- Engine 5: Copy / DMA Transfer -->
@@ -550,11 +562,11 @@
                                     <ColumnDefinition Width="50" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Ellipse Width="6" Height="6" Fill="#F59E0B" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccentWarning}" Margin="0,0,6,0" VerticalAlignment="Center" />
                                     <TextBlock Text="Copy / DMA Transfer" FontSize="11" FontWeight="Medium" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushTextPrimary}" />
                                 </StackPanel>
-                                <ProgressBar Grid.Column="1" Value="{Binding EngineCopyPercent, Mode=OneWay, FallbackValue=0}" Minimum="0" Maximum="100" Height="4" Foreground="#F59E0B" Margin="8,0" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="2" Text="{Binding EngineCopyDisplay, FallbackValue='0.0%'}" FontSize="11" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="#F59E0B" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <ProgressBar Grid.Column="1" Value="{Binding EngineCopyPercent, Mode=OneWay, FallbackValue=0}" Minimum="0" Maximum="100" Height="4" Foreground="{DynamicResource BrushAccentWarning}" Margin="8,0" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding EngineCopyDisplay, FallbackValue='0.0%'}" FontSize="11" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushAccentWarning}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -655,7 +667,7 @@
 
                         <!-- Smoothed Waveform Area Chart -->
                         <Border Grid.Row="1"
-                                Background="{DynamicResource BrushSurfaceRaised}"
+                                Background="{DynamicResource BrushChartBackground}"
                                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                                 BorderThickness="1"
                                 CornerRadius="8"
@@ -684,10 +696,10 @@
                                                    VerticalAlignment="Center" />
                                         <Line X1="0" Y1="0" X2="1" Y2="0"
                                               Stretch="Fill"
-                                              Stroke="{DynamicResource BrushBorderSubtle}"
+                                              Stroke="{DynamicResource BrushChartGridline}"
                                               StrokeThickness="1"
-                                              StrokeDashArray="3 3"
-                                              Opacity="0.45"
+                                              StrokeDashArray="2 4"
+                                              Opacity="0.8"
                                               Margin="36,0,0,0"
                                               VerticalAlignment="Center"
                                               SnapsToDevicePixels="True" />
@@ -705,10 +717,10 @@
                                                    VerticalAlignment="Center" />
                                         <Line X1="0" Y1="0" X2="1" Y2="0"
                                               Stretch="Fill"
-                                              Stroke="{DynamicResource BrushBorderSubtle}"
+                                              Stroke="{DynamicResource BrushChartGridline}"
                                               StrokeThickness="1"
-                                              StrokeDashArray="3 3"
-                                              Opacity="0.45"
+                                              StrokeDashArray="2 4"
+                                              Opacity="0.8"
                                               Margin="36,0,0,0"
                                               VerticalAlignment="Center"
                                               SnapsToDevicePixels="True" />
@@ -726,10 +738,10 @@
                                                    VerticalAlignment="Center" />
                                         <Line X1="0" Y1="0" X2="1" Y2="0"
                                               Stretch="Fill"
-                                              Stroke="{DynamicResource BrushBorderSubtle}"
+                                              Stroke="{DynamicResource BrushChartGridline}"
                                               StrokeThickness="1"
-                                              StrokeDashArray="3 3"
-                                              Opacity="0.3"
+                                              StrokeDashArray="2 4"
+                                              Opacity="0.5"
                                               Margin="36,0,0,0"
                                               VerticalAlignment="Center"
                                               SnapsToDevicePixels="True" />
@@ -740,14 +752,7 @@
                                 <Grid Margin="36,0,0,0" ClipToBounds="True">
                                     <!-- 3D Area Gradient Fill -->
                                     <Viewbox Stretch="Fill">
-                                        <Path Data="{Binding TimelineAreaGeometry}">
-                                            <Path.Fill>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="#338389FF" Offset="0.0" />
-                                                    <GradientStop Color="#008389FF" Offset="1.0" />
-                                                </LinearGradientBrush>
-                                            </Path.Fill>
-                                        </Path>
+                                        <Path Data="{Binding TimelineAreaGeometry}" Fill="{DynamicResource BrushChartGpuArea}" />
                                     </Viewbox>
 
                                     <!-- VRAM Allocation Curve (Teal - Smoothed, No Glow) -->
@@ -831,7 +836,7 @@
                     </Grid>
 
                     <!-- Table Column Headers -->
-                    <Border Background="{DynamicResource BrushSurfaceRaised}"
+                    <Border Background="{DynamicResource BrushHeaderBackground}"
                             BorderBrush="{DynamicResource BrushBorderSubtle}"
                             BorderThickness="1"
                             CornerRadius="8"
@@ -986,7 +991,7 @@
                             <TextBlock HorizontalAlignment="Right" Text="{Binding SharedMemoryUsedMb, StringFormat='{}{0:N0} MB allocated', FallbackValue='0 MB allocated'}" FontSize="11.5" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyNumeric}" Foreground="{DynamicResource BrushTextPrimary}" />
                         </Grid>
                         <Border Background="{DynamicResource BrushSurfaceRaised}" CornerRadius="2" Height="5" ClipToBounds="True">
-                            <Rectangle Fill="#64748B" Width="40" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" />
+                            <Rectangle Fill="{DynamicResource BrushTextTertiary}" Width="40" HorizontalAlignment="Left" RadiusX="2" RadiusY="2" />
                         </Border>
                     </StackPanel>
                 </Border>
@@ -1006,8 +1011,8 @@
                                        FontWeight="Bold"
                                        FontFamily="{DynamicResource FontFamilyUI}"
                                        Foreground="{DynamicResource BrushTextSecondary}" />
-                            <Border HorizontalAlignment="Right" Background="#064E3B" CornerRadius="4" Padding="6,1">
-                                <TextBlock Text="Silent Profile" FontSize="10" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="#10B981" />
+                            <Border HorizontalAlignment="Right" Background="{DynamicResource BrushAccentSecondarySoft}" CornerRadius="4" Padding="6,1">
+                                <TextBlock Text="Silent Profile" FontSize="10" FontWeight="SemiBold" FontFamily="{DynamicResource FontFamilyUI}" Foreground="{DynamicResource BrushAccentSecondary}" />
                             </Border>
                         </Grid>
 
