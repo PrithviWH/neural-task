@@ -9,6 +9,8 @@ Built with **C#, .NET 8, WPF, and WPF-UI**.
 > [!IMPORTANT]
 > NeuralTask is **not an antivirus, antimalware, or security product**. Its local heuristic checks are diagnostic aids for identifying potential anomalies. They do not provide threat protection and are not a substitute for certified security software.
 
+![NeuralTask dashboard in the dark Hologram theme](screenshots/screen_dashboard_dark.png)
+
 ---
 
 ## Features
@@ -68,14 +70,6 @@ All heuristic analysis runs locally. NeuralTask does not perform cloud-based rep
 - Versioned JSON snapshots for diagnostics and integrations
 - RFC 4180-compliant CSV export for spreadsheets
 - Process hierarchy, system metrics, resource usage, and heuristic findings included in snapshots
-
----
-
-## Screenshots
-
-![NeuralTask dashboard in the dark Hologram theme](screenshots/screen_dashboard_dark.png)
-
-_Dashboard in the dark Hologram theme._
 
 ---
 
