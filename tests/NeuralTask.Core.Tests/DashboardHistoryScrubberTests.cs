@@ -45,7 +45,7 @@ public class DashboardHistoryScrubberTests
     {
         var historyStore = new HistoryStore();
         var exportService = new ExportService();
-        var vm = new DashboardViewModel(historyStore, exportService);
+        var vm = new DashboardViewModel(historyStore, exportService, GpuMetricsService.Instance, StorageInfoService.Instance, NetworkInfoService.Instance);
 
         Assert.False(vm.HasHistoricalSamples);
 
@@ -65,7 +65,7 @@ public class DashboardHistoryScrubberTests
     {
         var historyStore = new HistoryStore();
         var exportService = new ExportService();
-        var vm = new DashboardViewModel(historyStore, exportService);
+        var vm = new DashboardViewModel(historyStore, exportService, GpuMetricsService.Instance, StorageInfoService.Instance, NetworkInfoService.Instance);
 
         // Sample 1: Low load
         vm.ApplyMetrics(CreateProcesses(5.0), CreateSystemMetrics(cpu: 5.0, ramPercent: 20.0));
@@ -100,7 +100,7 @@ public class DashboardHistoryScrubberTests
     {
         var historyStore = new HistoryStore();
         var exportService = new ExportService();
-        var vm = new DashboardViewModel(historyStore, exportService);
+        var vm = new DashboardViewModel(historyStore, exportService, GpuMetricsService.Instance, StorageInfoService.Instance, NetworkInfoService.Instance);
 
         vm.ApplyMetrics(CreateProcesses(10.0), CreateSystemMetrics(cpu: 10.0, ramPercent: 30.0));
         vm.ApplyMetrics(CreateProcesses(80.0), CreateSystemMetrics(cpu: 80.0, ramPercent: 75.0));

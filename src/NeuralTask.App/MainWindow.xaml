@@ -9,10 +9,10 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainWindowViewModel}"
         Title="NeuralTask"
-        Height="720"
-        Width="1100"
-        MinHeight="560"
-        MinWidth="880"
+        Height="740"
+        Width="1120"
+        MinHeight="580"
+        MinWidth="900"
         WindowStartupLocation="CenterScreen"
         WindowState="Normal"
         ShowInTaskbar="True"
@@ -25,13 +25,13 @@
         Background="{DynamicResource BrushCanvas}">
 
     <ui:FluentWindow.Resources>
-        <!-- Style for Clarity Navigation Rail Buttons -->
+        <!-- Style for Premium Navigation Rail Buttons -->
         <Style x:Key="ClarityNavButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Width" Value="72" />
             <Setter Property="Height" Value="58" />
-            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="Margin" Value="0,2" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
@@ -39,13 +39,16 @@
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="ButtonBorder"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="8"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                CornerRadius="10"
                                 Padding="4">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="ButtonBorder" Property="Background" Value="{DynamicResource BrushSurfaceRaised}" />
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="{DynamicResource BrushBorderSubtle}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -66,21 +69,32 @@
             <ui:TitleBar Grid.Row="0"
                          Title="NeuralTask"
                          Foreground="{DynamicResource BrushTextPrimary}"
-                         Height="40"
+                         Height="42"
                          Padding="16,0,0,0">
                 <ui:TitleBar.Header>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <!-- Live Status Dot -->
-                        <Ellipse Width="6" Height="6"
-                                 Fill="{DynamicResource BrushAccentSecondary}"
-                                 Margin="16,0,6,0"
-                                 VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding StatusBadgeText, FallbackValue='System online'}"
-                                   FontSize="11"
-                                   FontWeight="Medium"
-                                   FontFamily="{DynamicResource FontFamilyUI}"
-                                   Foreground="{DynamicResource BrushTextSecondary}"
-                                   VerticalAlignment="Center" />
+                        <!-- Live Telemetry Status Pill Badge -->
+                        <Border Background="{DynamicResource BrushBadgeBackground}"
+                                BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="10,4"
+                                Margin="16,0,0,0"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <!-- Luminous Pulsing Status Dot -->
+                                <Grid Margin="0,0,7,0" VerticalAlignment="Center">
+                                    <Ellipse Width="10" Height="10" Fill="{Binding StatusDotBrush, FallbackValue='#10B981'}" Opacity="0.25" />
+                                    <Ellipse Width="6" Height="6" Fill="{Binding StatusDotBrush, FallbackValue='#10B981'}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                                <TextBlock Text="{Binding StatusBadgeText, FallbackValue='System online'}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           FontFamily="{DynamicResource FontFamilyUI}"
+                                           Foreground="{DynamicResource BrushTextSecondary}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ui:TitleBar.Header>
             </ui:TitleBar>
@@ -88,7 +102,7 @@
             <!-- 2. Main Shell Layout (Navigation Rail + Viewport) -->
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="88" />
+                    <ColumnDefinition Width="86" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
@@ -97,17 +111,40 @@
                         Background="{DynamicResource BrushSurface}"
                         BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="0,1,1,0"
-                        Padding="0,12,0,14">
+                        Padding="0,10,0,14">
                     <Grid>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
+                        <!-- Brand Logo Glyph -->
+                        <Border Grid.Row="0"
+                                Width="38" Height="38"
+                                CornerRadius="10"
+                                Background="{DynamicResource BrushSurfaceRaised}"
+                                BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                BorderThickness="1"
+                                Margin="0,2,0,14"
+                                HorizontalAlignment="Center"
+                                ToolTip="NeuralTask System HUD">
+                            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Path Data="{StaticResource IconActivityGeometry}"
+                                      Stroke="{DynamicResource BrushAccentPrimary}"
+                                      StrokeThickness="2"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      StrokeLineJoin="Round"
+                                      Width="18" Height="18"
+                                      Stretch="Uniform" />
+                            </Grid>
+                        </Border>
+
                         <!-- Top Navigation Items -->
-                        <StackPanel Grid.Row="0" HorizontalAlignment="Center">
+                        <StackPanel Grid.Row="1" HorizontalAlignment="Center">
                             <!-- Dashboard -->
-                            <Border x:Name="BorderDashboard" CornerRadius="8" Width="72" Height="58" Margin="0,3">
+                            <Border x:Name="BorderDashboard" CornerRadius="10" Width="72" Height="58" Margin="0,3">
                                 <Button x:Name="NavButtonDashboard"
                                         Style="{StaticResource ClarityNavButtonStyle}"
                                         ToolTip="Dashboard (Ctrl+1)"
@@ -128,7 +165,7 @@
                                         <TextBlock x:Name="LabelDashboard"
                                                    Text="Dashboard"
                                                    FontSize="11"
-                                                   FontWeight="Medium"
+                                                   FontWeight="SemiBold"
                                                    FontFamily="{DynamicResource FontFamilyUI}"
                                                    Foreground="{DynamicResource BrushAccentPrimary}"
                                                    Margin="0,4,0,0"
@@ -138,7 +175,7 @@
                             </Border>
 
                             <!-- Processes -->
-                            <Border x:Name="BorderProcesses" CornerRadius="8" Width="72" Height="58" Margin="0,3">
+                            <Border x:Name="BorderProcesses" CornerRadius="10" Width="72" Height="58" Margin="0,3">
                                 <Button x:Name="NavButtonProcesses"
                                         Style="{StaticResource ClarityNavButtonStyle}"
                                         ToolTip="Processes (Ctrl+2)"
@@ -159,7 +196,7 @@
                                         <TextBlock x:Name="LabelProcesses"
                                                    Text="Processes"
                                                    FontSize="11"
-                                                   FontWeight="Medium"
+                                                   FontWeight="SemiBold"
                                                    FontFamily="{DynamicResource FontFamilyUI}"
                                                    Foreground="{DynamicResource BrushTextSecondary}"
                                                    Margin="0,4,0,0"
@@ -169,7 +206,7 @@
                             </Border>
 
                             <!-- Startup -->
-                            <Border x:Name="BorderStartup" CornerRadius="8" Width="72" Height="58" Margin="0,3">
+                            <Border x:Name="BorderStartup" CornerRadius="10" Width="72" Height="58" Margin="0,3">
                                 <Button x:Name="NavButtonStartup"
                                         Style="{StaticResource ClarityNavButtonStyle}"
                                         ToolTip="Startup Apps (Ctrl+3)"
@@ -190,7 +227,7 @@
                                         <TextBlock x:Name="LabelStartup"
                                                    Text="Startup"
                                                    FontSize="11"
-                                                   FontWeight="Medium"
+                                                   FontWeight="SemiBold"
                                                    FontFamily="{DynamicResource FontFamilyUI}"
                                                    Foreground="{DynamicResource BrushTextSecondary}"
                                                    Margin="0,4,0,0"
@@ -203,7 +240,7 @@
                             <StackPanel x:Name="NavRailPluginsContainer" />
 
                             <!-- Settings -->
-                            <Border x:Name="BorderSettings" CornerRadius="8" Width="72" Height="58" Margin="0,3">
+                            <Border x:Name="BorderSettings" CornerRadius="10" Width="72" Height="58" Margin="0,3">
                                 <Button x:Name="NavButtonSettings"
                                         Style="{StaticResource ClarityNavButtonStyle}"
                                         ToolTip="Settings (Ctrl+4)"
@@ -224,7 +261,7 @@
                                         <TextBlock x:Name="LabelSettings"
                                                    Text="Settings"
                                                    FontSize="11"
-                                                   FontWeight="Medium"
+                                                   FontWeight="SemiBold"
                                                    FontFamily="{DynamicResource FontFamilyUI}"
                                                    Foreground="{DynamicResource BrushTextSecondary}"
                                                    Margin="0,4,0,0"
@@ -234,15 +271,22 @@
                             </Border>
                         </StackPanel>
 
-                        <!-- Bottom Version Info -->
-                        <StackPanel Grid.Row="1" HorizontalAlignment="Center">
-                            <TextBlock Text="v0.3"
-                                       FontSize="10"
-                                       FontWeight="Medium"
-                                       FontFamily="{DynamicResource FontFamilyUI}"
+                        <!-- Bottom Version Info Badge -->
+                        <Border Grid.Row="2"
+                                Background="{DynamicResource BrushBadgeBackground}"
+                                BorderBrush="{DynamicResource BrushBadgeBorder}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="8,4"
+                                HorizontalAlignment="Center"
+                                ToolTip="NeuralTask Telemetry Engine v0.3 PRO">
+                            <TextBlock Text="v0.3 PRO"
+                                       FontSize="9.5"
+                                       FontWeight="Bold"
+                                       FontFamily="{DynamicResource FontFamilyCode}"
                                        Foreground="{DynamicResource BrushTextTertiary}"
                                        HorizontalAlignment="Center" />
-                        </StackPanel>
+                        </Border>
                     </Grid>
                 </Border>
 

@@ -1,6 +1,6 @@
 # NeuralTask // Plugin Development Guide (PRD §8.5)
 
-Welcome to the NeuralTask plugin development guide! NeuralTask provides an extensible, failure-isolated plugin architecture that allows external developers to build custom dashboard widgets and detail-panel tabs without touching or recompiling the host application.
+Welcome to the NeuralTask plugin development guide! NeuralTask provides an extensible plugin architecture that allows external developers to build custom dashboard widgets and detail-panel tabs without touching or recompiling the host application. Currently, trusted and user-approved plugins execute **in-process** within a collectible `PluginLoadContext` wrapped by managed exception boundaries (`SafePluginPanel`).
 
 ---
 
@@ -38,7 +38,7 @@ Welcome to the NeuralTask plugin development guide! NeuralTask provides an exten
 ### Core Tenets
 1. **Minimal, Stable Contract**: Plugins depend solely on `NeuralTask.Contracts.dll`.
 2. **Local Folder Loading**: In v0.3 / Tier 3, plugins are dropped directly into the local `plugins/` directory (or subdirectories like `plugins/MyPlugin/`). No remote marketplace or network downloads are permitted per PRD §7.
-3. **Zero-Crash Fault Isolation**: If a plugin throws an unhandled exception during initialization, view creation, or periodic telemetry updates, the host app will **never** crash. Instead, the offending panel displays an inline holographic fault banner with exception diagnostics, retry actions, and disable options.
+3. **In-Process Managed Exception Containment**: Trusted/approved plugins run in-process inside a collectible `AssemblyLoadContext` (`PluginLoadContext`)—which is **not** an OS security sandbox or native-code boundary (full worker-process isolation is future work). However, if a plugin throws an unhandled managed exception during initialization, view creation, or periodic telemetry updates, `SafePluginPanel` catches it and displays an inline holographic fault banner with exception diagnostics, retry actions, and disable options.
 
 ---
 

@@ -101,6 +101,11 @@ public class PluginManagerTests
             try
             {
                 File.Copy(gpuDllCandidate, Path.Combine(tempPluginDir, "NeuralTask.Plugins.Gpu.dll"), overwrite: true);
+                var manifestCandidate = Path.Combine(Path.GetDirectoryName(gpuDllCandidate)!, "plugin.json");
+                if (File.Exists(manifestCandidate))
+                {
+                    File.Copy(manifestCandidate, Path.Combine(tempPluginDir, "plugin.json"), overwrite: true);
+                }
 
                 using var manager = new PluginManager(tempPluginDir);
 

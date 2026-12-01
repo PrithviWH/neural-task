@@ -17,7 +17,7 @@
         SnapsToDevicePixels="True"
         UseLayoutRounding="True">
 
-    <Border BorderBrush="{DynamicResource BrushBorderStrong}" BorderThickness="1" Background="{DynamicResource BrushSurface}">
+    <Border BorderBrush="{DynamicResource BrushBorderStrong}" BorderThickness="1" Background="{DynamicResource BrushSurface}" CornerRadius="12">
         <Grid Margin="24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -34,11 +34,11 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="24" Height="24" CornerRadius="12" Background="{DynamicResource BrushAccentDangerSoft}" Margin="0,0,10,0">
+                    <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource BrushAccentDangerSoft}" BorderBrush="{DynamicResource BrushAccentDanger}" BorderThickness="1" Margin="0,0,12,0">
                         <Path Data="{StaticResource IconKillGeometry}"
                               Stroke="{DynamicResource BrushAccentDanger}"
                               StrokeThickness="2"
-                              Width="12" Height="12"
+                              Width="13" Height="13"
                               Stretch="Uniform"
                               HorizontalAlignment="Center"
                               VerticalAlignment="Center" />
@@ -74,7 +74,7 @@
                     Background="{DynamicResource BrushSurfaceRaised}"
                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1"
-                    CornerRadius="8"
+                    CornerRadius="10"
                     Padding="14,12"
                     Margin="0,0,0,16">
                 <StackPanel>
@@ -84,7 +84,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel Orientation="Horizontal">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock x:Name="TextProcessName"
                                        Text="target_process.exe"
                                        FontSize="14"
@@ -94,11 +94,11 @@
                         </StackPanel>
 
                         <Border Grid.Column="1"
-                                Background="{DynamicResource BrushSurface}"
+                                Background="{DynamicResource BrushSurfaceSubtle}"
                                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                                 BorderThickness="1"
-                                CornerRadius="4"
-                                Padding="6,2">
+                                CornerRadius="6"
+                                Padding="8,3">
                             <TextBlock x:Name="TextPid"
                                        Text="PID: 12345"
                                        FontSize="11"
@@ -114,22 +114,22 @@
                                FontFamily="{DynamicResource FontFamilyCode}"
                                Foreground="{DynamicResource BrushTextTertiary}"
                                TextTrimming="CharacterEllipsis"
-                               Margin="0,6,0,0" />
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
 
             <!-- 3. Warning Description -->
             <Border Grid.Row="2"
-                    Background="{DynamicResource BrushCanvas}"
+                    Background="{DynamicResource BrushSurfaceSubtle}"
                     BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="12,10"
+                    CornerRadius="10"
+                    Padding="14,12"
                     Margin="0,0,0,18">
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Are you sure you want to terminate this process?"
                                FontSize="12"
-                               FontWeight="Medium"
+                               FontWeight="SemiBold"
                                FontFamily="{DynamicResource FontFamilyUI}"
                                Foreground="{DynamicResource BrushTextPrimary}" />
                     <TextBlock Text="If you close this process, any unsaved work or state will be lost immediately. System and background services may automatically restart."
@@ -138,7 +138,7 @@
                                Foreground="{DynamicResource BrushTextSecondary}"
                                TextWrapping="Wrap"
                                LineHeight="16"
-                               Margin="0,4,0,0" />
+                               Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
 
@@ -159,24 +159,36 @@
                         FontFamily="{DynamicResource FontFamilyUI}"
                         FontSize="12"
                         FontWeight="Medium"
-                        Padding="16,8"
+                        Padding="18,8"
                         Margin="0,0,10,0"
                         Cursor="Hand"
                         IsCancel="True"
-                        Click="OnCancelClick" />
+                        Click="OnCancelClick">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="6" />
+                        </Style>
+                    </Button.Resources>
+                </Button>
 
                 <Button Grid.Column="2"
                         Content="End Process"
                         Background="{DynamicResource BrushAccentDanger}"
                         BorderThickness="0"
-                        Foreground="#FFFFFFFF"
+                        Foreground="{DynamicResource BrushButtonTextOnAccent}"
                         FontFamily="{DynamicResource FontFamilyUI}"
                         FontSize="12"
                         FontWeight="SemiBold"
-                        Padding="16,8"
+                        Padding="20,8"
                         Cursor="Hand"
                         IsDefault="True"
-                        Click="OnConfirmClick" />
+                        Click="OnConfirmClick">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="6" />
+                        </Style>
+                    </Button.Resources>
+                </Button>
             </Grid>
         </Grid>
     </Border>

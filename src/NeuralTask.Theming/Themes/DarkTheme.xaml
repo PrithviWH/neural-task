@@ -2,16 +2,24 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ================================================================= -->
-    <!-- NeuralTask Design Tokens: Clarity Dark Theme (PRD §2 & §11)       -->
-    <!-- Soft neutral blue-black canvas, refined indigo & teal accents     -->
+    <!-- NeuralTask Design Tokens: Clarity Dark Theme (Enterprise Grade)  -->
+    <!-- Deep obsidian/slate canvas, luminous indigo, teal & coral accents -->
     <!-- ================================================================= -->
 
     <!-- Canvas & Surfaces -->
     <Color x:Key="ColorCanvas">#FF111319</Color>
     <Color x:Key="ColorSurface">#FF181B22</Color>
     <Color x:Key="ColorSurfaceRaised">#FF1E222B</Color>
+    <Color x:Key="ColorSurfaceSubtle">#FF14161E</Color>
     <Color x:Key="ColorBorderSubtle">#FF2A2E3A</Color>
     <Color x:Key="ColorBorderStrong">#FF383D4C</Color>
+    <Color x:Key="ColorChartBackground">#FF131620</Color>
+    <Color x:Key="ColorChartGridline">#FF232838</Color>
+    <Color x:Key="ColorSearchBackground">#FF161923</Color>
+    <Color x:Key="ColorTableAlternate">#FF161922</Color>
+    <Color x:Key="ColorHeaderBackground">#FF13161F</Color>
+    <Color x:Key="ColorBadgeBackground">#FF1F2332</Color>
+    <Color x:Key="ColorBadgeBorder">#FF2D3348</Color>
 
     <!-- Text -->
     <Color x:Key="ColorTextPrimary">#FFEDEEF4</Color>
@@ -20,11 +28,14 @@
 
     <!-- Accents -->
     <Color x:Key="ColorAccentPrimary">#FF8389FF</Color>
-    <Color x:Key="ColorAccentPrimaryHover">#FF9499FF</Color>
+    <Color x:Key="ColorAccentPrimaryHover">#FF989DFF</Color>
     <Color x:Key="ColorAccentPrimarySoft">#FF262A47</Color>
     <Color x:Key="ColorAccentSecondary">#FF2DD4C6</Color>
+    <Color x:Key="ColorAccentSecondarySoft">#FF1A3338</Color>
     <Color x:Key="ColorAccentWarning">#FFF0A94E</Color>
+    <Color x:Key="ColorAccentWarningSoft">#FF382C18</Color>
     <Color x:Key="ColorAccentDanger">#FFF2777C</Color>
+    <Color x:Key="ColorAccentDangerSoft">#FF3B1E24</Color>
     <Color x:Key="ColorButtonTextOnAccent">#FF111319</Color>
 
     <!-- Aliases for Legacy Compatibility -->
@@ -44,17 +55,30 @@
     <SolidColorBrush x:Key="BrushCanvas" Color="{StaticResource ColorCanvas}" />
     <SolidColorBrush x:Key="BrushSurface" Color="{StaticResource ColorSurface}" />
     <SolidColorBrush x:Key="BrushSurfaceRaised" Color="{StaticResource ColorSurfaceRaised}" />
+    <SolidColorBrush x:Key="BrushSurfaceSubtle" Color="{StaticResource ColorSurfaceSubtle}" />
     <SolidColorBrush x:Key="BrushBorderSubtle" Color="{StaticResource ColorBorderSubtle}" />
     <SolidColorBrush x:Key="BrushBorderStrong" Color="{StaticResource ColorBorderStrong}" />
+    <SolidColorBrush x:Key="BrushChartBackground" Color="{StaticResource ColorChartBackground}" />
+    <SolidColorBrush x:Key="BrushChartGridline" Color="{StaticResource ColorChartGridline}" />
+    <SolidColorBrush x:Key="BrushSearchBackground" Color="{StaticResource ColorSearchBackground}" />
+    <SolidColorBrush x:Key="BrushTableAlternate" Color="{StaticResource ColorTableAlternate}" />
+    <SolidColorBrush x:Key="BrushHeaderBackground" Color="{StaticResource ColorHeaderBackground}" />
+    <SolidColorBrush x:Key="BrushBadgeBackground" Color="{StaticResource ColorBadgeBackground}" />
+    <SolidColorBrush x:Key="BrushBadgeBorder" Color="{StaticResource ColorBadgeBorder}" />
+
     <SolidColorBrush x:Key="BrushTextPrimary" Color="{StaticResource ColorTextPrimary}" />
     <SolidColorBrush x:Key="BrushTextSecondary" Color="{StaticResource ColorTextSecondary}" />
     <SolidColorBrush x:Key="BrushTextTertiary" Color="{StaticResource ColorTextTertiary}" />
+
     <SolidColorBrush x:Key="BrushAccentPrimary" Color="{StaticResource ColorAccentPrimary}" />
     <SolidColorBrush x:Key="BrushAccentPrimaryHover" Color="{StaticResource ColorAccentPrimaryHover}" />
     <SolidColorBrush x:Key="BrushAccentPrimarySoft" Color="{StaticResource ColorAccentPrimarySoft}" />
     <SolidColorBrush x:Key="BrushAccentSecondary" Color="{StaticResource ColorAccentSecondary}" />
+    <SolidColorBrush x:Key="BrushAccentSecondarySoft" Color="{StaticResource ColorAccentSecondarySoft}" />
     <SolidColorBrush x:Key="BrushAccentWarning" Color="{StaticResource ColorAccentWarning}" />
+    <SolidColorBrush x:Key="BrushAccentWarningSoft" Color="{StaticResource ColorAccentWarningSoft}" />
     <SolidColorBrush x:Key="BrushAccentDanger" Color="{StaticResource ColorAccentDanger}" />
+    <SolidColorBrush x:Key="BrushAccentDangerSoft" Color="{StaticResource ColorAccentDangerSoft}" />
     <SolidColorBrush x:Key="BrushAccentCyan" Color="{StaticResource ColorAccentSecondary}" />
     <SolidColorBrush x:Key="BrushBorderNormal" Color="{StaticResource ColorBorderSubtle}" />
     <SolidColorBrush x:Key="BrushBorderDefault" Color="{StaticResource ColorBorderSubtle}" />
@@ -73,9 +97,45 @@
     <SolidColorBrush x:Key="BrushSurfaceCallout" Color="{StaticResource ColorSurfaceRaised}" />
     <SolidColorBrush x:Key="BrushSurfaceElevated" Color="{StaticResource ColorSurfaceRaised}" />
 
+    <!-- Chart Area Gradients -->
+    <LinearGradientBrush x:Key="BrushChartCpuArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#308389FF" Offset="0.0" />
+        <GradientStop Color="#008389FF" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushChartRamArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#252DD4C6" Offset="0.0" />
+        <GradientStop Color="#002DD4C6" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushChartGpuArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#308389FF" Offset="0.0" />
+        <GradientStop Color="#008389FF" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushChartDiskArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#282DD4C6" Offset="0.0" />
+        <GradientStop Color="#002DD4C6" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushChartNetArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#30F2777C" Offset="0.0" />
+        <GradientStop Color="#00F2777C" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushChartWarningArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#30F0A94E" Offset="0.0" />
+        <GradientStop Color="#00F0A94E" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushChartDangerArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#30F2777C" Offset="0.0" />
+        <GradientStop Color="#00F2777C" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushScannerBeam" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#008389FF" Offset="0" />
+        <GradientStop Color="#FF8389FF" Offset="0.5" />
+        <GradientStop Color="#008389FF" Offset="1" />
+    </LinearGradientBrush>
+
     <!-- Typography Tokens -->
-    <FontFamily x:Key="FontFamilyUI">Inter, Segoe UI Variable, Segoe UI</FontFamily>
-    <FontFamily x:Key="FontFamilyCode">JetBrains Mono, Cascadia Code, Consolas</FontFamily>
-    <FontFamily x:Key="FontFamilyNumeric">JetBrains Mono, Cascadia Code, Consolas</FontFamily>
+    <FontFamily x:Key="FontFamilyUI">Segoe UI Variable Text, Inter, Segoe UI, sans-serif</FontFamily>
+    <FontFamily x:Key="FontFamilyHeading">Segoe UI Variable Display, Inter, Segoe UI, sans-serif</FontFamily>
+    <FontFamily x:Key="FontFamilyCode">JetBrains Mono, Cascadia Code, Consolas, monospace</FontFamily>
+    <FontFamily x:Key="FontFamilyNumeric">JetBrains Mono, Cascadia Code, Consolas, monospace</FontFamily>
 
 </ResourceDictionary>

@@ -18,4 +18,7 @@ public record PluginTelemetryContext(
     long UsedMemoryBytes,
     long AvailableMemoryBytes,
     int ActiveProcessCount,
-    DateTime Timestamp);
+    DateTime Timestamp,
+    double? GpuUtilizationPercent = null,
+    long? GpuDedicatedUsedBytes = null,
+    long? GpuDedicatedTotalBytes = null);

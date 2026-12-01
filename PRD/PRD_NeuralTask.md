@@ -12,7 +12,7 @@ subtitle: "NeuralTask — A Futuristic AI-Hologram Process & System Monitor for 
 |---|---|
 | Document Owner | You (Project Lead) |
 | Version | 1.0 |
-| Status | Draft for Development |
+| Status | Active Implementation (v0.3 — WPF + WPF-UI) |
 | Platform | Windows 10 / 11 (x64, ARM64) |
 | Target Audience | Developers, power users, sysadmins, "techie" GitHub audience |
 | Primary Goal | Open-source release with strong visual hook to drive GitHub stars |
@@ -156,7 +156,7 @@ Features are organized into delivery tiers. **Tier 1 is the v0.1 scope and must 
 ## 8. Technical Architecture
 
 ### 8.1 Tech Stack
-- **UI Framework:** C# / .NET 8 + WinUI 3 (preferred for native Mica/Acrylic + Fluent interop with the custom hologram theme). WPF + ModernWpf/WPF-UI acceptable fallback if WinUI 3 packaging (MSIX) proves too costly early on.
+- **UI Framework:** C# / .NET 8 + **WPF with WPF-UI (v4.3)** (selected over WinUI 3 for zero-friction single-file `.exe` distribution and fast cold start, while preserving native Mica/Acrylic backdrops).
 - **Process & system data:** `System.Diagnostics.Process` for baseline data; raw Win32 APIs via P/Invoke (`NtQuerySystemInformation`, `ToolHelp32Snapshot`) for performance-sensitive or deeper data (handles, thread-level detail).
 - **Deeper diagnostics:** WMI (`System.Management`) for startup entries, signed-driver info, and service metadata; ETW (Event Tracing for Windows) for boot-time attribution feeding the startup impact score.
 - **Charting:** A lightweight custom-drawn chart layer (e.g., Win2D or SkiaSharp) rather than a heavy charting library, to keep the glow/animation aesthetic fully custom rather than fighting a third-party chart skin.

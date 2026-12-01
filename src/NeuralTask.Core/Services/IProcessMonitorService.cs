@@ -9,7 +9,7 @@ namespace NeuralTask.Core.Services;
 /// <summary>
 /// Headless service interface for monitoring running system processes in real-time.
 /// </summary>
-public interface IProcessMonitorService : IDisposable
+public interface IProcessMonitorService : IDisposable, IAsyncDisposable
 {
     /// <summary>
     /// Reactive stream of process snapshots emitted on each sampling tick.
@@ -25,6 +25,21 @@ public interface IProcessMonitorService : IDisposable
     /// The most recent snapshot list available.
     /// </summary>
     IReadOnlyList<ProcessSnapshot> CurrentSnapshot { get; }
+
+    /// <summary>
+    /// Current health status and staleness report of the monitoring subsystem.
+    /// </summary>
+    MonitoringHealthReport HealthReport { get; }
+
+    /// <summary>
+    /// Raised whenever the monitoring health state changes or recovers.
+    /// </summary>
+    event Action<MonitoringHealthReport>? HealthStateChanged;
+
+    /// <summary>
+    /// Evaluates current monitoring health and staleness, notifying listeners if the state has changed.
+    /// </summary>
+    void CheckHealth();
 
     /// <summary>
     /// Configurable sampling interval (defaults to 1000ms).
@@ -44,7 +59,7 @@ public interface IProcessMonitorService : IDisposable
     /// <summary>
     /// Stops the background monitoring loop.
     /// </summary>
-    Task StopAsync();
+    Task StopAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Executes a single sampling pass immediately and returns the resulting snapshots.

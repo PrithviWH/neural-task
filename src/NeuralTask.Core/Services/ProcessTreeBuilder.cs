@@ -69,14 +69,16 @@ public static class ProcessTreeBuilder
     private static bool WouldCauseCycle(ProcessTreeNode potentialParent, int targetPid)
     {
         var current = potentialParent;
-        while (current != null)
+        int depth = 0;
+        while (current != null && depth < 2048)
         {
             if (current.Process.Pid == targetPid)
             {
                 return true;
             }
             current = current.Parent;
+            depth++;
         }
-        return false;
+        return depth >= 2048;
     }
 }

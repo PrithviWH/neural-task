@@ -106,7 +106,8 @@ public class Win32ProcessDataSampler : IProcessDataSampler
                         workingSetBytes = (long)memCounters.WorkingSetSize.ToUInt64();
                     }
 
-                    // Process IO Counters (Disk & Network/Other)
+                    // Process IO Counters (Read, Write, and Other non-R/W device control transfers)
+                    // Note: OtherTransferCount measures control/ioctl/pipe operations and does NOT measure network bandwidth.
                     ulong readBytes = 0;
                     ulong writeBytes = 0;
                     ulong otherBytes = 0;

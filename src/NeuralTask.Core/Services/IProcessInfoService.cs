@@ -29,4 +29,9 @@ public interface IProcessInfoService
     /// Extracts human-readable Authenticode signer information (Subject / Issuer / Catalog).
     /// </summary>
     string GetSignerInfo(string? executablePath);
+
+    /// <summary>
+    /// Invalidates cached file hash, command-line, or signature data for a specific file or completely.
+    /// </summary>
+    void InvalidateCache(string? filePath = null);
 }

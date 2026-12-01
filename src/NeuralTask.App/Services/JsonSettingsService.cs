@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 
@@ -46,27 +47,87 @@ public class JsonSettingsService : ISettingsService
         {
             if (File.Exists(_filePath))
             {
-                var json = File.ReadAllText(_filePath);
-                var loaded = JsonSerializer.Deserialize<AppSettings>(json);
-                if (loaded != null)
+                var fileInfo = new FileInfo(_filePath);
+                if (fileInfo.Length == 0)
                 {
-                    return loaded;
+                    Trace.TraceInformation("Settings file is empty (0 bytes). Recovering with default settings.");
+                    return new AppSettings();
                 }
+
+                var json = File.ReadAllText(_filePath);
+                if (string.IsNullOrWhiteSpace(json))
+                {
+                    Trace.TraceInformation("Settings file contains only whitespace. Recovering with default settings.");
+                    return new AppSettings();
+                }
+
+                var settings = SettingsValidator.DeserializeAndRecover(
+                    json,
+                    out var recoveryActions,
+                    out bool requiresBackup);
+
+                if (requiresBackup)
+                {
+                    BackupCorruptedFile(_filePath, string.Join("; ", recoveryActions));
+                }
+
+                foreach (var action in recoveryActions)
+                {
+                    Trace.TraceWarning($"[Settings Recovery] {action}");
+                }
+
+                return settings;
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Corrupt or inaccessible file, return default
+            Trace.TraceError($"Critical error reading settings file '{_filePath}'. Recovering with default settings: {ex.Message}");
+            BackupCorruptedFile(_filePath, ex.Message);
         }
 
         return new AppSettings();
     }
 
+    private static void BackupCorruptedFile(string filePath, string reason)
+    {
+        try
+        {
+            if (!File.Exists(filePath)) return;
+
+            var standardBackupPath = $"{filePath}.bak";
+            File.Copy(filePath, standardBackupPath, overwrite: true);
+
+            var dir = Path.GetDirectoryName(filePath);
+            var fileName = Path.GetFileName(filePath);
+            var timestamp = DateTime.UtcNow.ToString("yyyyMMdd_HHmmss");
+
+            if (!string.IsNullOrEmpty(dir))
+            {
+                var timestampedPath = Path.Combine(dir, $"{fileName}.corrupted_{timestamp}.bak");
+                File.Copy(filePath, timestampedPath, overwrite: true);
+            }
+
+            Trace.TraceWarning($"Corrupted or incompatible settings file backed up to '{standardBackupPath}'. Reason: {reason}");
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError($"Failed to create backup of corrupted settings file: {ex.Message}");
+        }
+    }
+
     public void SaveSettings(AppSettings settings)
     {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var sanitized = SettingsValidator.ValidateAndSanitize(settings, out var validationIssues);
+        foreach (var issue in validationIssues)
+        {
+            Trace.TraceWarning($"[Settings PreSave] {issue}");
+        }
+
         lock (_lock)
         {
-            _currentSettings = settings;
+            _currentSettings = sanitized;
             try
             {
                 var dir = Path.GetDirectoryName(_filePath);
@@ -75,15 +136,19 @@ public class JsonSettingsService : ISettingsService
                     Directory.CreateDirectory(dir);
                 }
 
-                var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(_filePath, json);
+                var tempPath = $"{_filePath}.tmp";
+                var json = JsonSerializer.Serialize(sanitized, new JsonSerializerOptions { WriteIndented = true });
+
+                // Atomic write to prevent file corruption (GEMINI.md & SEC-04)
+                File.WriteAllText(tempPath, json);
+                File.Move(tempPath, _filePath, overwrite: true);
             }
-            catch
+            catch (Exception ex)
             {
-                // File write failures must not crash the application
+                Trace.TraceError($"Failed to persist application settings to '{_filePath}': {ex.Message}");
             }
         }
 
-        SettingsChanged?.Invoke(this, settings);
+        SettingsChanged?.Invoke(this, _currentSettings);
     }
 }

@@ -12,15 +12,22 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\NeuralTask.Contracts\NeuralTask.Contracts.csproj" />
+    <ProjectReference Include="..\..\NeuralTask.Core\NeuralTask.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="plugin.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
   <Target Name="CopyToAppPlugins" AfterTargets="Build">
     <ItemGroup>
-      <PluginOutputFiles Include="$(TargetDir)$(TargetName).dll;$(TargetDir)$(TargetName).pdb" />
+      <PluginOutputFiles Include="$(TargetDir)$(TargetName).dll;$(TargetDir)$(TargetName).pdb;$(ProjectDir)plugin.json" />
     </ItemGroup>
     <Copy SourceFiles="@(PluginOutputFiles)"
           DestinationFolder="$(MSBuildThisFileDirectory)..\..\NeuralTask.App\bin\$(Configuration)\net8.0-windows\plugins\Gpu\"

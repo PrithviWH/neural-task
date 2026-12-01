@@ -4,14 +4,14 @@ using System.Text;
 
 namespace NeuralTask.Core.Interop;
 
-internal static class Win32Native
+internal static partial class Win32Native
 {
     public const uint TH32CS_SNAPPROCESS = 0x00000002;
     public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     public const uint PROCESS_QUERY_INFORMATION = 0x0400;
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    public static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    public static partial IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Auto)]
     public static extern bool Process32First(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
@@ -19,14 +19,39 @@ internal static class Win32Native
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Auto)]
     public static extern bool Process32Next(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    public static extern bool CloseHandle(IntPtr hObject);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool CloseHandle(IntPtr hObject);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    public static extern IntPtr OpenProcess(uint processAccess, bool bInheritHandle, int processId);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool IsProcessCritical(IntPtr hProcess, [MarshalAs(UnmanagedType.Bool)] out bool isCritical);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    public static extern bool GetProcessTimes(
+    public static bool CheckIsProcessCritical(IntPtr hProcess)
+    {
+        if (hProcess == IntPtr.Zero || !OperatingSystem.IsWindows()) return false;
+        try
+        {
+            return IsProcessCritical(hProcess, out bool isCritical) && isCritical;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    public static partial IntPtr OpenProcess(uint processAccess, [MarshalAs(UnmanagedType.Bool)] bool bInheritHandle, int processId);
+
+    public static Microsoft.Win32.SafeHandles.SafeProcessHandle OpenProcessSafe(uint processAccess, bool bInheritHandle, int processId)
+    {
+        IntPtr handle = OpenProcess(processAccess, bInheritHandle, processId);
+        return new Microsoft.Win32.SafeHandles.SafeProcessHandle(handle, ownsHandle: true);
+    }
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetProcessTimes(
         IntPtr hProcess,
         out long lpCreationTime,
         out long lpExitTime,
@@ -36,8 +61,9 @@ internal static class Win32Native
     [DllImport("kernel32.dll", SetLastError = true)]
     public static extern bool GetProcessIoCounters(IntPtr ProcessHandle, out IO_COUNTERS IoCounters);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    public static extern bool GetProcessHandleCount(IntPtr hProcess, out uint pdwHandleCount);
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetProcessHandleCount(IntPtr hProcess, out uint pdwHandleCount);
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Auto)]
     public static extern bool QueryFullProcessImageName(
@@ -52,8 +78,9 @@ internal static class Win32Native
         out PROCESS_MEMORY_COUNTERS_EX counters,
         uint size);
 
-    [DllImport("kernel32.dll", SetLastError = true)]
-    public static extern bool GetSystemTimes(
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetSystemTimes(
         out long lpIdleTime,
         out long lpKernelTime,
         out long lpUserTime);

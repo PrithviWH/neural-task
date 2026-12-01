@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
@@ -15,7 +16,7 @@ namespace NeuralTask.App.ViewModels;
 /// Detailed inspection viewmodel for a selected process (PRD §6.2 - Feature 2.3).
 /// Displays live resource metrics, publisher verification, sanitized arguments, and SHA-256 hashes.
 /// </summary>
-public class ProcessInspectorViewModel : ViewModelBase
+public class ProcessInspectorViewModel : ViewModelBase, IDisposable
 {
     private readonly IProcessInfoService _processInfoService;
     private readonly ProcessItemViewModel _item;
@@ -25,6 +26,10 @@ public class ProcessInspectorViewModel : ViewModelBase
     private bool _isSigned;
     private string _sha256 = "Computing SHA-256...";
     private bool _isDetailsLoaded;
+    private CancellationTokenSource? _inspectCts;
+    private bool _isDisposed;
+
+    public Task? CurrentInspectionTask { get; private set; }
 
     public ProcessItemViewModel Item => _item;
 
@@ -64,11 +69,37 @@ public class ProcessInspectorViewModel : ViewModelBase
         }
     }
 
+    private static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static readonly SolidColorBrush FallbackAmber = CreateFrozenBrush(Color.FromRgb(0xF0, 0xA9, 0x4E));
+    private static readonly SolidColorBrush FallbackIndigo = CreateFrozenBrush(Color.FromRgb(0x83, 0x89, 0xFF));
+    private static readonly SolidColorBrush FallbackTeal = CreateFrozenBrush(Color.FromRgb(0x2D, 0xD4, 0xC6));
+    private static readonly SolidColorBrush FallbackSlate = CreateFrozenBrush(Color.FromRgb(0xA3, 0xA7, 0xBA));
+
+    private static readonly SolidColorBrush FallbackAmberSoft = CreateFrozenBrush(Color.FromArgb(0x22, 0xF0, 0xA9, 0x4E));
+    private static readonly SolidColorBrush FallbackIndigoSoft = CreateFrozenBrush(Color.FromArgb(0x22, 0x83, 0x89, 0xFF));
+    private static readonly SolidColorBrush FallbackTealSoft = CreateFrozenBrush(Color.FromArgb(0x22, 0x2D, 0xD4, 0xC6));
+    private static readonly SolidColorBrush FallbackSlateSoft = CreateFrozenBrush(Color.FromArgb(0x18, 0xA3, 0xA7, 0xBA));
+
+    private static Brush ResolveThemeBrush(string key, Brush fallback)
+    {
+        if (Application.Current?.TryFindResource(key) is Brush brush)
+        {
+            return brush;
+        }
+        return fallback;
+    }
+
     public Brush StatusBrush => _item.IsCriticalSystemProcess
-        ? new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B)) // Amber
+        ? ResolveThemeBrush("BrushAccentWarning", FallbackAmber)
         : (_item.IsSystemProcess
-            ? new SolidColorBrush(Color.FromRgb(0x63, 0x66, 0xF1)) // Indigo
-            : new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81))); // Emerald / Teal
+            ? ResolveThemeBrush("BrushAccentPrimary", FallbackIndigo)
+            : ResolveThemeBrush("BrushAccentSecondary", FallbackTeal));
 
     public string CommandLine
     {
@@ -151,18 +182,19 @@ public class ProcessInspectorViewModel : ViewModelBase
     {
         get
         {
-            if (_item.IsCriticalSystemProcess || _item.Pid <= 4) return new SolidColorBrush(Color.FromRgb(0x83, 0x89, 0xFF)); // Indigo
+            if (_item.IsCriticalSystemProcess || _item.Pid <= 4)
+                return ResolveThemeBrush("BrushAccentPrimary", FallbackIndigo);
             if (_publisher.Contains("Self-Signed", StringComparison.OrdinalIgnoreCase) ||
                 _publisher.Contains("Untrusted", StringComparison.OrdinalIgnoreCase))
             {
-                return new SolidColorBrush(Color.FromRgb(0xF0, 0xA9, 0x4E)); // Amber
+                return ResolveThemeBrush("BrushAccentWarning", FallbackAmber);
             }
             if (_isSigned || _publisher.Contains("Verified", StringComparison.OrdinalIgnoreCase) ||
                 _publisher.Contains("Microsoft", StringComparison.OrdinalIgnoreCase))
             {
-                return new SolidColorBrush(Color.FromRgb(0x2D, 0xD4, 0xC6)); // Emerald / Cyan
+                return ResolveThemeBrush("BrushAccentSecondary", FallbackTeal);
             }
-            return new SolidColorBrush(Color.FromRgb(0xA3, 0xA7, 0xBA)); // Slate / Secondary
+            return ResolveThemeBrush("BrushTextSecondary", FallbackSlate);
         }
     }
 
@@ -170,18 +202,19 @@ public class ProcessInspectorViewModel : ViewModelBase
     {
         get
         {
-            if (_item.IsCriticalSystemProcess || _item.Pid <= 4) return new SolidColorBrush(Color.FromArgb(0x22, 0x83, 0x89, 0xFF));
+            if (_item.IsCriticalSystemProcess || _item.Pid <= 4)
+                return ResolveThemeBrush("BrushAccentPrimarySoft", FallbackIndigoSoft);
             if (_publisher.Contains("Self-Signed", StringComparison.OrdinalIgnoreCase) ||
                 _publisher.Contains("Untrusted", StringComparison.OrdinalIgnoreCase))
             {
-                return new SolidColorBrush(Color.FromArgb(0x22, 0xF0, 0xA9, 0x4E));
+                return ResolveThemeBrush("BrushAccentWarningSoft", FallbackAmberSoft);
             }
             if (_isSigned || _publisher.Contains("Verified", StringComparison.OrdinalIgnoreCase) ||
                 _publisher.Contains("Microsoft", StringComparison.OrdinalIgnoreCase))
             {
-                return new SolidColorBrush(Color.FromArgb(0x22, 0x2D, 0xD4, 0xC6));
+                return ResolveThemeBrush("BrushAccentSecondarySoft", FallbackTealSoft);
             }
-            return new SolidColorBrush(Color.FromArgb(0x18, 0xA3, 0xA7, 0xBA));
+            return ResolveThemeBrush("BrushBadgeBackground", FallbackSlateSoft);
         }
     }
 
@@ -281,7 +314,7 @@ public class ProcessInspectorViewModel : ViewModelBase
 
     private void LoadAsync()
     {
-        if (_isDetailsLoaded) return;
+        if (_isDetailsLoaded || _isDisposed) return;
         _isDetailsLoaded = true;
 
         if (_item.Pid <= 4 || _item.IsAccessDenied || string.IsNullOrWhiteSpace(_item.ExecutablePath))
@@ -293,10 +326,17 @@ public class ProcessInspectorViewModel : ViewModelBase
             return;
         }
 
-        _ = Task.Run(async () =>
+        _inspectCts?.Cancel();
+        _inspectCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _inspectCts = cts;
+
+        CurrentInspectionTask = Task.Run(async () =>
         {
             try
             {
+                if (cts.IsCancellationRequested || _isDisposed) return;
+
                 var snap = new ProcessSnapshot(
                     _item.Pid,
                     _item.Name,
@@ -310,41 +350,67 @@ public class ProcessInspectorViewModel : ViewModelBase
 
                 var report = await _processInfoService.GenerateReportAsync(snap);
 
-                Application.Current?.Dispatcher.BeginInvoke(() =>
+                if (cts.IsCancellationRequested || _isDisposed) return;
+
+                if (Application.Current?.Dispatcher is { } d && !d.HasShutdownStarted && !d.HasShutdownFinished)
                 {
-                    CommandLine = SanitizeCommandLine(report.CommandLine);
-                    Publisher = string.IsNullOrWhiteSpace(report.SignerInfo) ? "Unsigned / Unverified" : report.SignerInfo;
-                    IsSigned = report.SignerInfo.Contains("Verified", StringComparison.OrdinalIgnoreCase) ||
-                               report.SignerInfo.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
-                    Sha256Hash = string.IsNullOrWhiteSpace(report.Sha256Hash) ? "[Unavailable]" : report.Sha256Hash;
-                });
+                    try
+                    {
+                        _ = d.BeginInvoke(() =>
+                        {
+                            if (cts.IsCancellationRequested || _isDisposed || d.HasShutdownStarted || d.HasShutdownFinished) return;
+                            CommandLine = SanitizeCommandLine(report.CommandLine);
+                            Publisher = string.IsNullOrWhiteSpace(report.SignerInfo) ? "Unsigned / Unverified" : report.SignerInfo;
+                            IsSigned = report.SignerInfo.Contains("Verified", StringComparison.OrdinalIgnoreCase) ||
+                                       report.SignerInfo.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
+                            Sha256Hash = string.IsNullOrWhiteSpace(report.Sha256Hash) ? "[Unavailable]" : report.Sha256Hash;
+                        });
+                    }
+                    catch { }
+                }
             }
             catch (Exception ex)
             {
-                Application.Current?.Dispatcher.BeginInvoke(() =>
+                if (cts.IsCancellationRequested || _isDisposed) return;
+
+                if (Application.Current?.Dispatcher is { } d && !d.HasShutdownStarted && !d.HasShutdownFinished)
                 {
-                    CommandLine = $"[Query Error: {ex.Message}]";
-                    Publisher = "[Inspection Error]";
-                    Sha256Hash = "[Unavailable]";
-                });
+                    try
+                    {
+                        _ = d.BeginInvoke(() =>
+                        {
+                            if (cts.IsCancellationRequested || _isDisposed || d.HasShutdownStarted || d.HasShutdownFinished) return;
+                            CommandLine = $"[Query Error: {ex.Message}]";
+                            Publisher = "[Inspection Error]";
+                            Sha256Hash = "[Unavailable]";
+                        });
+                    }
+                    catch { }
+                }
             }
         });
+    }
+
+    public void Dispose()
+    {
+        if (_isDisposed) return;
+        _isDisposed = true;
+
+        try
+        {
+            _inspectCts?.Cancel();
+            _inspectCts?.Dispose();
+        }
+        catch { }
     }
 
     /// <summary>
     /// Masks sensitive flags (e.g. passwords, tokens, api keys, bearer tokens) from command-line string
     /// to adhere strictly to PRD §6.2: "Do not expose sensitive command-line information unnecessarily."
+    /// Delegates to the centralized CommandLineSanitizer.
     /// </summary>
     public static string SanitizeCommandLine(string? raw)
     {
-        if (string.IsNullOrWhiteSpace(raw)) return "—";
-
-        // Regex matches key=value or --flag value where key is token, password, secret, key, auth
-        string masked = Regex.Replace(
-            raw,
-            @"(?i)(--?(?:token|password|passwd|secret|api[-_]?key|credential|auth)[=:\s]+)([""']?[^\s""']+[""']?)",
-            "$1********");
-
-        return masked;
+        return CommandLineSanitizer.Sanitize(raw);
     }
 }

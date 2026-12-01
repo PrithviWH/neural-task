@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using NeuralTask.App.Services;
 using NeuralTask.Core.Models;
+using NeuralTask.Core.Services;
 
 namespace NeuralTask.App.ViewModels;
 
@@ -63,20 +64,41 @@ public class ProcessItemViewModel : ViewModelBase
 
     public string FlagTooltip => _heuristicResult?.TooltipText ?? "No heuristic anomalies detected.";
 
+    private static readonly SolidColorBrush MutedTertiaryBrush = CreateFrozenBrush(Color.FromRgb(0x71, 0x75, 0x8A));
+    private static readonly SolidColorBrush MutedAmberBrush = CreateFrozenBrush(Color.FromRgb(0xF0, 0xA9, 0x4E));
+    private static readonly SolidColorBrush TealBrush = CreateFrozenBrush(Color.FromRgb(0x2D, 0xD4, 0xC6));
+    private static readonly SolidColorBrush IndigoBrush = CreateFrozenBrush(Color.FromRgb(0x83, 0x89, 0xFF));
+
+    private static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Brush ResolveThemeBrush(string key, Brush fallback)
+    {
+        if (System.Windows.Application.Current?.TryFindResource(key) is Brush brush)
+        {
+            return brush;
+        }
+        return fallback;
+    }
+
     public Brush FlagBadgeBrush
     {
         get
         {
             if (_heuristicResult == null || !_heuristicResult.HasFlags)
             {
-                return new SolidColorBrush(Color.FromRgb(0x8F, 0xA3, 0xB8));
+                return ResolveThemeBrush("BrushTextTertiary", MutedTertiaryBrush);
             }
 
             return _heuristicResult.MaxSeverity switch
             {
-                HeuristicSeverity.Warning => new SolidColorBrush(Color.FromRgb(0xFF, 0xB8, 0x00)), // Amber/Warning
-                HeuristicSeverity.Notice => new SolidColorBrush(Color.FromRgb(0x00, 0xE5, 0xFF)),  // Neon Cyan
-                _ => new SolidColorBrush(Color.FromRgb(0x79, 0x28, 0xCA))                        // Violet
+                HeuristicSeverity.Warning => ResolveThemeBrush("BrushAccentWarning", MutedAmberBrush),
+                HeuristicSeverity.Notice => ResolveThemeBrush("BrushAccentSecondary", TealBrush),
+                _ => ResolveThemeBrush("BrushAccentPrimary", IndigoBrush)
             };
         }
     }
@@ -187,26 +209,20 @@ public class ProcessItemViewModel : ViewModelBase
 
     public bool HasIcon => Icon != null;
 
+    /// <summary>
+    /// Immutable ProcessIdentity representing this item at current telemetry state.
+    /// </summary>
+    public ProcessIdentity Identity => new(Pid, Name, StartTime, ExecutablePath);
+
     public bool IsCriticalSystemProcess =>
-        Pid <= 4 ||
-        Name.Equals("System", StringComparison.OrdinalIgnoreCase) ||
-        Name.Equals("Registry", StringComparison.OrdinalIgnoreCase) ||
-        Name.Equals("smss.exe", StringComparison.OrdinalIgnoreCase) ||
-        Name.Equals("csrss.exe", StringComparison.OrdinalIgnoreCase) ||
-        Name.Equals("wininit.exe", StringComparison.OrdinalIgnoreCase) ||
-        Name.Equals("services.exe", StringComparison.OrdinalIgnoreCase) ||
-        Name.Equals("lsass.exe", StringComparison.OrdinalIgnoreCase);
+        ProcessSafetyPolicy.Instance.IsCriticalProcess(Pid, Name, ExecutablePath, out _);
 
     public bool IsSystemProcess =>
-        IsCriticalSystemProcess ||
-        _isAccessDenied ||
-        (!string.IsNullOrWhiteSpace(ExecutablePath) &&
-         (ExecutablePath.Contains(@"\Windows\", StringComparison.OrdinalIgnoreCase) ||
-          ExecutablePath.Contains(@"\System32\", StringComparison.OrdinalIgnoreCase))) ||
-        Name.Equals("svchost.exe", StringComparison.OrdinalIgnoreCase) ||
-        Name.Equals("dwm.exe", StringComparison.OrdinalIgnoreCase);
+        ProcessSafetyPolicy.Instance.IsSystemProcess(Pid, Name, ExecutablePath, _isAccessDenied);
 
-    public bool CanTerminate => !IsCriticalSystemProcess;
+    public bool CanTerminate => !ProcessSafetyPolicy.Instance.IsCriticalProcess(Pid, Name, ExecutablePath, out _);
+
+    public bool IsSystemOnlyProcess => IsSystemProcess && !IsCriticalSystemProcess;
 
     public string SystemBadgeText => IsCriticalSystemProcess ? "Protected" : (IsSystemProcess ? "System" : "");
 
@@ -219,10 +235,12 @@ public class ProcessItemViewModel : ViewModelBase
         {
             // Normalize up to 4 GB for visual bar scale
             double mb = _ramBytes / (1024.0 * 1024.0);
-            return Math.Min(100.0, Math.Max(2.0, (mb / 4096.0) * 100.0));
+            return Math.Min(100.0, Math.Max(0.0, (mb / 4096.0) * 100.0));
         }
     }
 
+    public bool HasCpuLoad => _cpuPercent >= 0.1;
+    public bool HasRamLoad => _ramBytes >= 10L * 1024L * 1024L; // >= 10 MB
     public bool IsHighCpu => _cpuPercent >= 15.0;
     public bool IsHighRam => _ramBytes >= 1024L * 1024L * 1024L; // >= 1 GB
 
@@ -328,8 +346,43 @@ public class ProcessItemViewModel : ViewModelBase
         });
     }
 
+    public bool MatchesSnapshot(ProcessSnapshot snapshot)
+    {
+        if (snapshot == null) return false;
+        return Identity.Matches(snapshot);
+    }
+
     public void UpdateFrom(ProcessSnapshot snapshot)
     {
+        ArgumentNullException.ThrowIfNull(snapshot);
+
+        if (snapshot.Pid != Pid)
+        {
+            throw new InvalidOperationException(
+                $"Cannot update ProcessItemViewModel (PID: {Pid}) with snapshot for a different PID: {snapshot.Pid}.");
+        }
+
+        if (StartTime.HasValue && snapshot.StartTime.HasValue &&
+            Math.Abs((StartTime.Value - snapshot.StartTime.Value).TotalSeconds) > 2.0)
+        {
+            throw new InvalidOperationException(
+                $"Cannot update ProcessItemViewModel (PID: {Pid}, Started: {StartTime.Value:HH:mm:ss}) with recycled process snapshot (Started: {snapshot.StartTime.Value:HH:mm:ss}). A new ProcessItemViewModel must be instantiated for recycled PID identities.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(Name) && !string.IsNullOrWhiteSpace(snapshot.Name) &&
+            !ProcessIdentity.MatchesProcessName(Name, snapshot.Name))
+        {
+            throw new InvalidOperationException(
+                $"Cannot update ProcessItemViewModel (PID: {Pid}, Name: '{Name}') with snapshot having different name '{snapshot.Name}'.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(ExecutablePath) && !string.IsNullOrWhiteSpace(snapshot.ExecutablePath) &&
+            !ProcessIdentity.PathsMatch(ExecutablePath, snapshot.ExecutablePath))
+        {
+            throw new InvalidOperationException(
+                $"Cannot update ProcessItemViewModel (PID: {Pid}, Path: '{ExecutablePath}') with snapshot having different executable path '{snapshot.ExecutablePath}'.");
+        }
+
         IsAccessDenied = snapshot.IsAccessDenied;
         CpuPercent = snapshot.CpuPercent;
         RamBytes = snapshot.RamBytes;
@@ -346,6 +399,21 @@ public class ProcessItemViewModel : ViewModelBase
 
     public void UpdateHeuristics(ProcessHeuristicResult result)
     {
+        if (System.Windows.Application.Current?.Dispatcher is { } d && !d.CheckAccess())
+        {
+            if (!d.HasShutdownStarted && !d.HasShutdownFinished)
+            {
+                try
+                {
+                    d.BeginInvoke(() => UpdateHeuristics(result));
+                }
+                catch
+                {
+                }
+            }
+            return;
+        }
+
         HeuristicResult = result;
     }
 

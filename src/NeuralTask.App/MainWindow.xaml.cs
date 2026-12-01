@@ -24,8 +24,11 @@ public partial class MainWindow : FluentWindow
 {
     private int _currentTabIndex = 0;
     private bool _isExplicitExit = false;
+    private readonly IAppShutdownCoordinator _shutdownCoordinator;
     private readonly List<(SafePluginPanel Panel, Border NavBorder, System.Windows.Shapes.Path Icon, System.Windows.Controls.TextBlock Label)> _pluginNavItems = new();
     private SafePluginPanel? _activePluginPanel;
+    private readonly Action<SafePluginPanel> _pluginPanelLoadedHandler;
+    private readonly Action<SafePluginPanel> _pluginPanelFaultedHandler;
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -35,12 +38,29 @@ public partial class MainWindow : FluentWindow
 
     public MainWindowViewModel ViewModel { get; }
 
-    public MainWindow(MainWindowViewModel? viewModel = null)
+    public MainWindow() : this(
+        AppHost.Services.GetRequiredService<MainWindowViewModel>(),
+        AppHost.Services.GetRequiredService<IAppShutdownCoordinator>())
+    {
+    }
+
+    public MainWindow(MainWindowViewModel viewModel, IAppShutdownCoordinator shutdownCoordinator)
     {
         InitializeComponent();
 
-        ViewModel = viewModel ?? AppHost.Services.GetRequiredService<MainWindowViewModel>();
+        ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        _shutdownCoordinator = shutdownCoordinator ?? throw new ArgumentNullException(nameof(shutdownCoordinator));
         DataContext = ViewModel;
+
+        _shutdownCoordinator.SetCloseAction(() =>
+        {
+            _isExplicitExit = true;
+            Dispatcher.Invoke(() =>
+            {
+                Close();
+                Application.Current?.Shutdown(0);
+            });
+        });
 
         ViewDashboard.DataContext = ViewModel.Dashboard;
         ViewProcesses.DataContext = ViewModel.ProcessList;
@@ -66,7 +86,19 @@ public partial class MainWindow : FluentWindow
             {
                 e.Cancel = true;
                 Hide();
+                return;
             }
+
+            if (_shutdownCoordinator.ShutdownState == 0)
+            {
+                e.Cancel = true;
+                _ = _shutdownCoordinator.ExecuteShutdownAsync();
+            }
+            else if (_shutdownCoordinator.ShutdownState == 1)
+            {
+                e.Cancel = true;
+            }
+            // If ShutdownState == 2, allow the window to close normally
         };
 
         Loaded += async (_, _) =>
@@ -91,21 +123,22 @@ public partial class MainWindow : FluentWindow
             }
         };
 
-        Closed += async (_, _) =>
+        _pluginPanelLoadedHandler = _ => Dispatcher.BeginInvoke(BuildPluginNavigationRail);
+        _pluginPanelFaultedHandler = _ => Dispatcher.BeginInvoke(BuildPluginNavigationRail);
+
+        Closed += (_, _) =>
         {
-            try
-            {
-                await ViewModel.StopMonitoringAsync();
-            }
-            catch
-            {
-            }
+            ThemeManager.ThemeChanged -= OnThemeChanged;
+            ViewModel.RequestRestoreWindow -= RestoreAndShowWindow;
+            ViewModel.RequestExitApplication -= ExitApplication;
+            ViewModel.PluginManager.PanelLoaded -= _pluginPanelLoadedHandler;
+            ViewModel.PluginManager.PanelFaulted -= _pluginPanelFaultedHandler;
         };
 
         SelectTab(0);
         BuildPluginNavigationRail();
-        ViewModel.PluginManager.PanelLoaded += _ => Dispatcher.BeginInvoke(BuildPluginNavigationRail);
-        ViewModel.PluginManager.PanelFaulted += _ => Dispatcher.BeginInvoke(BuildPluginNavigationRail);
+        ViewModel.PluginManager.PanelLoaded += _pluginPanelLoadedHandler;
+        ViewModel.PluginManager.PanelFaulted += _pluginPanelFaultedHandler;
     }
 
     protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
@@ -152,11 +185,23 @@ public partial class MainWindow : FluentWindow
         }
     }
 
+    public Task ExecuteAsyncShutdownAsync()
+    {
+        return _shutdownCoordinator.ExecuteShutdownAsync();
+    }
+
     public void ExitApplication()
     {
         _isExplicitExit = true;
-        Close();
-        Application.Current.Shutdown();
+        if (_shutdownCoordinator.ShutdownState == 0)
+        {
+            _ = ExecuteAsyncShutdownAsync();
+        }
+        else if (_shutdownCoordinator.ShutdownState == 2)
+        {
+            Close();
+            Application.Current?.Shutdown(0);
+        }
     }
 
     private void OnThemeChanged(object? sender, ThemeMode theme)
@@ -191,30 +236,41 @@ public partial class MainWindow : FluentWindow
 
         var activeBg = (Brush)FindResource("BrushAccentPrimarySoft");
         var activeText = (Brush)FindResource("BrushAccentPrimary");
+        var activeBorder = (Brush)FindResource("BrushBorderStrong");
         var inactiveText = (Brush)FindResource("BrushTextSecondary");
 
         // Reset plugin indicators
         foreach (var item in _pluginNavItems)
         {
             item.NavBorder.Background = Brushes.Transparent;
+            item.NavBorder.BorderBrush = Brushes.Transparent;
+            item.NavBorder.BorderThickness = new Thickness(0);
             item.Icon.Stroke = inactiveText;
             item.Label.Foreground = inactiveText;
         }
 
         // Apply Clarity tab highlighting
         BorderDashboard.Background = index == 0 ? activeBg : Brushes.Transparent;
+        BorderDashboard.BorderBrush = index == 0 ? activeBorder : Brushes.Transparent;
+        BorderDashboard.BorderThickness = new Thickness(index == 0 ? 1 : 0);
         IconDashboard.Stroke = index == 0 ? activeText : inactiveText;
         LabelDashboard.Foreground = index == 0 ? activeText : inactiveText;
 
         BorderProcesses.Background = index == 1 ? activeBg : Brushes.Transparent;
+        BorderProcesses.BorderBrush = index == 1 ? activeBorder : Brushes.Transparent;
+        BorderProcesses.BorderThickness = new Thickness(index == 1 ? 1 : 0);
         IconProcesses.Stroke = index == 1 ? activeText : inactiveText;
         LabelProcesses.Foreground = index == 1 ? activeText : inactiveText;
 
         BorderStartup.Background = index == 2 ? activeBg : Brushes.Transparent;
+        BorderStartup.BorderBrush = index == 2 ? activeBorder : Brushes.Transparent;
+        BorderStartup.BorderThickness = new Thickness(index == 2 ? 1 : 0);
         IconStartup.Stroke = index == 2 ? activeText : inactiveText;
         LabelStartup.Foreground = index == 2 ? activeText : inactiveText;
 
         BorderSettings.Background = index == 3 ? activeBg : Brushes.Transparent;
+        BorderSettings.BorderBrush = index == 3 ? activeBorder : Brushes.Transparent;
+        BorderSettings.BorderThickness = new Thickness(index == 3 ? 1 : 0);
         IconSettings.Stroke = index == 3 ? activeText : inactiveText;
         LabelSettings.Foreground = index == 3 ? activeText : inactiveText;
 
@@ -229,22 +285,31 @@ public partial class MainWindow : FluentWindow
 
         var activeBg = (Brush)FindResource("BrushAccentPrimarySoft");
         var activeText = (Brush)FindResource("BrushAccentPrimary");
+        var activeBorder = (Brush)FindResource("BrushBorderStrong");
         var inactiveText = (Brush)FindResource("BrushTextSecondary");
 
         // Reset built-in tabs
         BorderDashboard.Background = Brushes.Transparent;
+        BorderDashboard.BorderBrush = Brushes.Transparent;
+        BorderDashboard.BorderThickness = new Thickness(0);
         IconDashboard.Stroke = inactiveText;
         LabelDashboard.Foreground = inactiveText;
 
         BorderProcesses.Background = Brushes.Transparent;
+        BorderProcesses.BorderBrush = Brushes.Transparent;
+        BorderProcesses.BorderThickness = new Thickness(0);
         IconProcesses.Stroke = inactiveText;
         LabelProcesses.Foreground = inactiveText;
 
         BorderStartup.Background = Brushes.Transparent;
+        BorderStartup.BorderBrush = Brushes.Transparent;
+        BorderStartup.BorderThickness = new Thickness(0);
         IconStartup.Stroke = inactiveText;
         LabelStartup.Foreground = inactiveText;
 
         BorderSettings.Background = Brushes.Transparent;
+        BorderSettings.BorderBrush = Brushes.Transparent;
+        BorderSettings.BorderThickness = new Thickness(0);
         IconSettings.Stroke = inactiveText;
         LabelSettings.Foreground = inactiveText;
 
@@ -253,6 +318,8 @@ public partial class MainWindow : FluentWindow
         {
             bool isSelected = item.Panel == panel;
             item.NavBorder.Background = isSelected ? activeBg : Brushes.Transparent;
+            item.NavBorder.BorderBrush = isSelected ? activeBorder : Brushes.Transparent;
+            item.NavBorder.BorderThickness = new Thickness(isSelected ? 1 : 0);
             item.Icon.Stroke = isSelected ? activeText : inactiveText;
             item.Label.Foreground = isSelected ? activeText : inactiveText;
         }
@@ -471,6 +538,18 @@ public partial class MainWindow : FluentWindow
             SelectPluginTab(gpuPluginDark);
             await Task.Delay(400);
             SaveBitmap(Path.Combine(outputDir, "screen_gpu_dark.png"));
+
+            if (PluginViewportPresenter.Content is DependencyObject depObj)
+            {
+                var sv = FindVisualChild<ScrollViewer>(depObj);
+                if (sv != null)
+                {
+                    sv.ScrollToBottom();
+                    await Task.Delay(300);
+                    SaveBitmap(Path.Combine(outputDir, "screen_gpu_processes_dark.png"));
+                    sv.ScrollToTop();
+                }
+            }
         }
 
         // 6. Light Theme - Dashboard
@@ -539,6 +618,18 @@ public partial class MainWindow : FluentWindow
             SelectPluginTab(gpuPluginLight);
             await Task.Delay(400);
             SaveBitmap(Path.Combine(outputDir, "screen_gpu_light.png"));
+
+            if (PluginViewportPresenter.Content is DependencyObject depObjLight)
+            {
+                var sv = FindVisualChild<ScrollViewer>(depObjLight);
+                if (sv != null)
+                {
+                    sv.ScrollToBottom();
+                    await Task.Delay(300);
+                    SaveBitmap(Path.Combine(outputDir, "screen_gpu_processes_light.png"));
+                    sv.ScrollToTop();
+                }
+            }
         }
 
         // Revert to Dark
@@ -576,5 +667,17 @@ public partial class MainWindow : FluentWindow
 
         using var stream = File.Create(filePath);
         encoder.Save(stream);
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T typedChild) return typedChild;
+            var descendant = FindVisualChild<T>(child);
+            if (descendant != null) return descendant;
+        }
+        return null;
     }
 }

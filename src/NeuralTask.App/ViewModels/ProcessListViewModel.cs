@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using NeuralTask.Core.Models;
@@ -10,14 +13,25 @@ using NeuralTask.Core.Services;
 
 namespace NeuralTask.App.ViewModels;
 
-public class ProcessListViewModel : ViewModelBase
+public class ProcessListViewModel : ViewModelBase, IDisposable, IAsyncDisposable
 {
     private readonly IProcessActionService _actionService;
     private readonly IHeuristicFlagEngine _heuristicEngine;
     private readonly IProcessInfoService _processInfoService;
+    private readonly IProcessInspectorViewModelFactory _inspectorFactory;
     private readonly Dictionary<int, ProcessItemViewModel> _allProcessesMap = new();
     private readonly List<ProcessItemViewModel> _allProcessesList = new();
-    private readonly Dictionary<int, ProcessHeuristicResult> _heuristicCache = new();
+    private readonly ConcurrentDictionary<HeuristicCacheKey, ProcessHeuristicResult> _heuristicCache = new();
+    private readonly ConcurrentDictionary<HeuristicCacheKey, byte> _inFlightEvaluations = new();
+    private readonly ConcurrentDictionary<int, CancellationTokenSource> _pidCancellationSources = new();
+    private readonly ConcurrentDictionary<Task, byte> _activeBackgroundTasks = new();
+    private readonly System.Windows.Threading.Dispatcher? _dispatcher;
+    private readonly SemaphoreSlim _terminationLock = new(1, 1);
+    private readonly CancellationTokenSource _disposeCts = new();
+    private readonly object _terminationStateLock = new();
+    private Task? _activeTerminationTask;
+    private bool _terminationLockDisposed;
+    private bool _isDisposed;
     private IReadOnlyList<ProcessSnapshot> _lastSnapshots = Array.Empty<ProcessSnapshot>();
 
     private string _searchText = string.Empty;
@@ -121,7 +135,7 @@ public class ProcessListViewModel : ViewModelBase
 
                 if (_selectedProcess != null)
                 {
-                    InspectorDetails = new ProcessInspectorViewModel(_selectedProcess, _processInfoService);
+                    InspectorDetails = _inspectorFactory.Create(_selectedProcess);
                     InspectorDetails.RequestShowStatus += (msg, isErr) => ShowStatus(msg, isErr);
                     IsInspectorVisible = true;
                 }
@@ -290,8 +304,8 @@ public class ProcessListViewModel : ViewModelBase
 
     public string ProcessCountDisplay =>
         string.IsNullOrWhiteSpace(_searchText) && _selectedFilterCategory == "All"
-            ? $"ACTIVE: {_totalCount} PROCESSES"
-            : $"FILTERED: {_filteredCount} OF {_totalCount} PROCESSES";
+            ? $"{_totalCount} active processes"
+            : $"{_filteredCount} of {_totalCount} processes";
 
     public bool IsStatusBannerVisible
     {
@@ -313,16 +327,20 @@ public class ProcessListViewModel : ViewModelBase
 
     public int FlaggedCount => _allProcessesList.Count(p => p.HasFlags);
 
-    public string FlaggedCountDisplay => $"TRIAGE: {FlaggedCount} ANOMALIES";
+    public string FlaggedCountDisplay => $"Triage: {FlaggedCount} anomalies";
 
     public ProcessListViewModel(
         IProcessActionService? actionService = null,
         IHeuristicFlagEngine? heuristicEngine = null,
-        IProcessInfoService? processInfoService = null)
+        IProcessInfoService? processInfoService = null,
+        IProcessInspectorViewModelFactory? inspectorFactory = null,
+        System.Windows.Threading.Dispatcher? dispatcher = null)
     {
         _actionService = actionService ?? new ProcessActionService();
         _heuristicEngine = heuristicEngine ?? new HeuristicFlagEngine();
         _processInfoService = processInfoService ?? ProcessInfoService.Instance;
+        _inspectorFactory = inspectorFactory ?? new ProcessInspectorViewModelFactory(_processInfoService);
+        _dispatcher = dispatcher ?? System.Windows.Application.Current?.Dispatcher;
 
         ReScanCommand = new RelayCommand(TriggerReScan);
         CopyProcessInfoCommand = new RelayCommand(async () => await CopyProcessInfoAsync());
@@ -344,8 +362,29 @@ public class ProcessListViewModel : ViewModelBase
             }
         });
         ToggleColumnsPopupCommand = new RelayCommand(() => IsColumnsPopupOpen = !IsColumnsPopupOpen);
-        EndTaskCommand = new RelayCommand(async _ => await TerminateSelectedAsync(), _ => CanTerminateSelected);
-        EndTreeCommand = new RelayCommand(async _ => await TerminateTreeSelectedAsync(), _ => CanTerminateTreeSelected);
+        EndTaskCommand = new RelayCommand(async _ =>
+        {
+            try
+            {
+                await TerminateSelectedAsync();
+            }
+            catch (Exception ex)
+            {
+                ShowStatus($"Termination failed: {ex.Message}", isError: true);
+            }
+        }, _ => CanTerminateSelected);
+
+        EndTreeCommand = new RelayCommand(async _ =>
+        {
+            try
+            {
+                await TerminateTreeSelectedAsync();
+            }
+            catch (Exception ex)
+            {
+                ShowStatus($"Tree termination failed: {ex.Message}", isError: true);
+            }
+        }, _ => CanTerminateTreeSelected);
         OpenContainingFolderCommand = new RelayCommand(OpenContainingFolder);
     }
 
@@ -378,14 +417,14 @@ public class ProcessListViewModel : ViewModelBase
         var item = target ?? SelectedProcess;
         if (item == null)
         {
-            ShowStatus("NO PROCESS SELECTED // SELECT A ROW TO COPY TELEMETRY", true);
+            ShowStatus("No process selected • Select a row to copy telemetry", true);
             return;
         }
 
-        var snapshot = _lastSnapshots.FirstOrDefault(s => s.Pid == item.Pid)
+        var snapshot = _lastSnapshots.FirstOrDefault(s => item.MatchesSnapshot(s))
                        ?? new ProcessSnapshot(item.Pid, item.Name, item.ParentPid, item.CpuPercent, item.RamBytes, 0, 0, item.StartTime, item.ExecutablePath, false);
 
-        ShowStatus($"COMPUTING SHA-256 AND TELEMETRY REPORT FOR {item.Name} (PID {item.Pid})...", false);
+        ShowStatus($"Computing SHA-256 and telemetry report for {item.Name} (PID {item.Pid})...", false);
 
         try
         {
@@ -394,44 +433,170 @@ public class ProcessListViewModel : ViewModelBase
             System.Windows.Clipboard.SetText(report.FormattedText);
 
             string shortHash = report.Sha256Hash.Length >= 8 ? report.Sha256Hash[..8] : report.Sha256Hash;
-            ShowStatus($"COPIED REPORT TO CLIPBOARD // {item.Name} [PID {item.Pid}] // SHA-256: {shortHash}...", false);
+            ShowStatus($"Copied telemetry report to clipboard • {item.Name} (PID {item.Pid}) • SHA-256: {shortHash}...", false);
         }
         catch (Exception ex)
         {
-            ShowStatus($"FAILED TO COPY TELEMETRY: {ex.Message}", true);
+            ShowStatus($"Failed to copy telemetry: {ex.Message}", true);
         }
     }
 
     public void TriggerReScan()
     {
         if (_lastSnapshots == null || _lastSnapshots.Count == 0) return;
+        if (_isDisposed || _disposeCts.IsCancellationRequested) return;
 
-        var results = _heuristicEngine.Evaluate(_lastSnapshots);
-        _heuristicCache.Clear();
+        ShowStatus("Running heuristic audit across active processes...", false);
+        StartBatchHeuristicEvaluation(_lastSnapshots, isFullAudit: true);
+    }
 
-        int flagged = 0;
-        foreach (var kvp in results)
+    private void StartBatchHeuristicEvaluation(IReadOnlyList<ProcessSnapshot> snapshotsToEvaluate, bool isFullAudit = false)
+    {
+        if (snapshotsToEvaluate == null || snapshotsToEvaluate.Count == 0) return;
+        if (_isDisposed || _disposeCts.IsCancellationRequested) return;
+
+        var batch = new List<ProcessSnapshot>(snapshotsToEvaluate.Count);
+        foreach (var snap in snapshotsToEvaluate)
         {
-            _heuristicCache[kvp.Key] = kvp.Value;
-            if (_allProcessesMap.TryGetValue(kvp.Key, out var item))
+            var key = new HeuristicCacheKey(snap);
+
+            if (!isFullAudit && _heuristicCache.ContainsKey(key))
             {
-                item.UpdateHeuristics(kvp.Value);
-                if (kvp.Value.HasFlags) flagged++;
+                continue;
+            }
+
+            if (_inFlightEvaluations.TryAdd(key, 0))
+            {
+                batch.Add(snap);
+
+                // Cancel any previous in-flight evaluation for this PID
+                var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
+                if (_pidCancellationSources.TryGetValue(snap.Pid, out var oldCts))
+                {
+                    try { oldCts.Cancel(); oldCts.Dispose(); } catch { }
+                }
+                _pidCancellationSources[snap.Pid] = linkedCts;
             }
         }
 
-        OnPropertyChanged(nameof(FlaggedCount));
-        OnPropertyChanged(nameof(FlaggedCountDisplay));
+        if (batch.Count == 0) return;
 
-        ShowStatus($"HEURISTIC AUDIT COMPLETE // {flagged} ANOMALIES IDENTIFIED (NOT AN ANTIVIRUS)", false);
-        RequestScannerSweep?.Invoke();
+        var task = Task.Run(() =>
+        {
+            try
+            {
+                if (_isDisposed || _disposeCts.IsCancellationRequested) return;
+
+                // Evaluate batch in parallel (PRD §8.4 & GEMINI.md batched parallel pass)
+                var results = _heuristicEngine.Evaluate(batch);
+
+                if (_isDisposed || _disposeCts.IsCancellationRequested) return;
+
+                // Populate cache thread-safely
+                foreach (var snap in batch)
+                {
+                    if (results.TryGetValue(snap.Pid, out var evalResult))
+                    {
+                        var key = new HeuristicCacheKey(snap);
+                        _heuristicCache[key] = evalResult;
+                    }
+                }
+
+                // Dispatch UI updates strictly onto Dispatcher
+                DispatchToUi(() =>
+                {
+                    if (_isDisposed) return;
+
+                    foreach (var snap in batch)
+                    {
+                        // Check if evaluation was cancelled for this PID
+                        if (_pidCancellationSources.TryGetValue(snap.Pid, out var pidCts) && pidCts.IsCancellationRequested)
+                        {
+                            continue;
+                        }
+
+                        // Ensure results are applied ONLY if the process identity still matches
+                        if (_allProcessesMap.TryGetValue(snap.Pid, out var item) &&
+                            item.MatchesSnapshot(snap) &&
+                            results.TryGetValue(snap.Pid, out var evalResult))
+                        {
+                            item.UpdateHeuristics(evalResult);
+                        }
+                    }
+
+                    OnPropertyChanged(nameof(FlaggedCount));
+                    OnPropertyChanged(nameof(FlaggedCountDisplay));
+
+                    if (isFullAudit)
+                    {
+                        int totalFlagged = _allProcessesList.Count(p => p.HasFlags);
+                        ShowStatus($"Heuristic audit complete • {totalFlagged} anomalies identified (not an antivirus)", false);
+                        RequestScannerSweep?.Invoke();
+                    }
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected when cancelled on shutdown, dispose, or supersession
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning($"Background heuristic evaluation error: {ex.Message}");
+            }
+            finally
+            {
+                foreach (var snap in batch)
+                {
+                    _inFlightEvaluations.TryRemove(new HeuristicCacheKey(snap), out _);
+                }
+            }
+        });
+
+        _activeBackgroundTasks.TryAdd(task, 0);
+        task.ContinueWith(t =>
+        {
+            _activeBackgroundTasks.TryRemove(t, out _);
+            if (t.IsFaulted && t.Exception != null)
+            {
+                var _ = t.Exception.Flatten();
+            }
+        }, TaskContinuationOptions.ExecuteSynchronously);
+    }
+
+    private void DispatchToUi(Action action)
+    {
+        if (_isDisposed) return;
+
+        var d = _dispatcher ?? System.Windows.Application.Current?.Dispatcher;
+        if (d != null && d.Thread.IsAlive)
+        {
+            if (d.HasShutdownStarted || d.HasShutdownFinished) return;
+
+            if (!d.CheckAccess())
+            {
+                try
+                {
+                    d.BeginInvoke(action);
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceWarning($"UI Dispatch failed: {ex.Message}");
+                }
+                return;
+            }
+        }
+
+        action();
     }
 
     public void ShowStatus(string message, bool isError = false)
     {
-        StatusBannerMessage = message;
-        StatusBannerIsError = isError;
-        IsStatusBannerVisible = true;
+        DispatchToUi(() =>
+        {
+            StatusBannerMessage = message;
+            StatusBannerIsError = isError;
+            IsStatusBannerVisible = true;
+        });
     }
 
     public void DismissStatus()
@@ -467,22 +632,93 @@ public class ProcessListViewModel : ViewModelBase
     {
         _lastSnapshots = snapshots;
         var incomingPids = new HashSet<int>(snapshots.Count);
-        int? previouslySelectedPid = _selectedProcess?.Pid;
+        ProcessIdentity? previouslySelectedIdentity = _selectedProcess?.Identity;
         bool listStructureChanged = false;
         bool hasSignificantChange = false;
+        var uncachedSnapshots = new List<ProcessSnapshot>();
 
         // 1. Update existing items in place & add new items
         foreach (var snap in snapshots)
         {
             incomingPids.Add(snap.Pid);
+            var cacheKey = new HeuristicCacheKey(snap);
 
             if (_allProcessesMap.TryGetValue(snap.Pid, out var existing))
             {
-                if (Math.Abs(existing.CpuPercent - snap.CpuPercent) >= 5.0)
+                if (existing.MatchesSnapshot(snap))
                 {
-                    hasSignificantChange = true;
+                    if (Math.Abs(existing.CpuPercent - snap.CpuPercent) >= 5.0)
+                    {
+                        hasSignificantChange = true;
+                    }
+                    existing.UpdateFrom(snap);
+
+                    if (existing.HeuristicResult == null)
+                    {
+                        if (_heuristicCache.TryGetValue(cacheKey, out var cached))
+                        {
+                            existing.UpdateHeuristics(cached);
+                        }
+                        else
+                        {
+                            uncachedSnapshots.Add(snap);
+                        }
+                    }
                 }
-                existing.UpdateFrom(snap);
+                else
+                {
+                    // PID was recycled by Windows!
+                    listStructureChanged = true;
+
+                    // Invalidate stale file hash and signature cache
+                    if (!string.IsNullOrWhiteSpace(existing.ExecutablePath))
+                    {
+                        _processInfoService.InvalidateCache(existing.ExecutablePath);
+                    }
+                    if (!string.IsNullOrWhiteSpace(snap.ExecutablePath))
+                    {
+                        _processInfoService.InvalidateCache(snap.ExecutablePath);
+                    }
+
+                    // Cancel any previous in-flight evaluation for the dead process
+                    if (_pidCancellationSources.TryRemove(existing.Pid, out var oldCts))
+                    {
+                        try { oldCts.Cancel(); oldCts.Dispose(); } catch { }
+                    }
+
+                    // Remove stale heuristics from cache
+                    _heuristicCache.TryRemove(new HeuristicCacheKey(existing.Identity), out _);
+
+                    // Create fresh ProcessItemViewModel
+                    int existingIndex = _allProcessesList.IndexOf(existing);
+                    var newItem = new ProcessItemViewModel(snap);
+                    newItem.OnExpandStateChanged = () =>
+                    {
+                        _needsImmediateSort = true;
+                        ApplyFilterAndSort();
+                    };
+
+                    if (_heuristicCache.TryGetValue(cacheKey, out var cached))
+                    {
+                        newItem.UpdateHeuristics(cached);
+                    }
+                    else
+                    {
+                        uncachedSnapshots.Add(snap);
+                    }
+
+                    _allProcessesMap[snap.Pid] = newItem;
+                    if (existingIndex >= 0)
+                    {
+                        _allProcessesList[existingIndex] = newItem;
+                    }
+                    else
+                    {
+                        _allProcessesList.Add(newItem);
+                    }
+
+                    _previousRowOrder.Remove(existing.Pid);
+                }
             }
             else
             {
@@ -494,18 +730,13 @@ public class ProcessListViewModel : ViewModelBase
                     ApplyFilterAndSort();
                 };
 
-                if (_heuristicCache.TryGetValue(snap.Pid, out var cached))
+                if (_heuristicCache.TryGetValue(cacheKey, out var cached))
                 {
                     newItem.UpdateHeuristics(cached);
                 }
                 else
                 {
-                    _ = Task.Run(() =>
-                    {
-                        var eval = _heuristicEngine.EvaluateSingle(snap);
-                        _heuristicCache[snap.Pid] = eval;
-                        newItem.UpdateHeuristics(eval);
-                    });
+                    uncachedSnapshots.Add(snap);
                 }
 
                 _allProcessesMap[snap.Pid] = newItem;
@@ -521,7 +752,11 @@ public class ProcessListViewModel : ViewModelBase
             {
                 listStructureChanged = true;
                 _allProcessesMap.Remove(item.Pid);
-                _heuristicCache.Remove(item.Pid);
+                _heuristicCache.TryRemove(new HeuristicCacheKey(item.Identity), out _);
+                if (_pidCancellationSources.TryRemove(item.Pid, out var oldCts))
+                {
+                    try { oldCts.Cancel(); oldCts.Dispose(); } catch { }
+                }
                 _allProcessesList.RemoveAt(i);
                 _previousRowOrder.Remove(item.Pid);
             }
@@ -542,14 +777,32 @@ public class ProcessListViewModel : ViewModelBase
         }
 
         // 5. Restore selection and refresh live metrics in Inspector
-        if (previouslySelectedPid.HasValue && _allProcessesMap.TryGetValue(previouslySelectedPid.Value, out var selected))
+        if (previouslySelectedIdentity != null)
         {
-            _selectedProcess = selected;
-            OnPropertyChanged(nameof(SelectedProcess));
-            OnPropertyChanged(nameof(HasSelectedProcess));
-            OnPropertyChanged(nameof(CanTerminateSelected));
-            OnPropertyChanged(nameof(CanTerminateTreeSelected));
-            InspectorDetails?.RefreshMetrics();
+            if (_allProcessesMap.TryGetValue(previouslySelectedIdentity.Pid, out var candidate) &&
+                candidate.Identity.Matches(previouslySelectedIdentity))
+            {
+                if (!ReferenceEquals(_selectedProcess, candidate))
+                {
+                    SelectedProcess = candidate;
+                }
+                else
+                {
+                    OnPropertyChanged(nameof(CanTerminateSelected));
+                    OnPropertyChanged(nameof(CanTerminateTreeSelected));
+                    InspectorDetails?.RefreshMetrics();
+                }
+            }
+            else
+            {
+                SelectedProcess = null;
+            }
+        }
+
+        // 6. Launch batched background evaluation for uncached processes
+        if (uncachedSnapshots.Count > 0 && !_isDisposed && !_disposeCts.IsCancellationRequested)
+        {
+            StartBatchHeuristicEvaluation(uncachedSnapshots, isFullAudit: false);
         }
     }
 
@@ -565,55 +818,239 @@ public class ProcessListViewModel : ViewModelBase
             item.ParentName = null;
         }
 
-        // Map parent names and populate child lists
+        var tree = ProcessTreeBuilder.BuildTree(snapshots);
+
+        // Map parent names and populate child lists only for verified parent-child relationships
         foreach (var item in _allProcessesList)
         {
-            if (item.ParentPid > 0 && _allProcessesMap.TryGetValue(item.ParentPid, out var parentItem))
+            if (tree.AllNodesByPid.TryGetValue(item.Pid, out var node) &&
+                node.Parent != null &&
+                !node.IsOrphaned)
             {
-                item.ParentName = parentItem.Name;
-                parentItem.Children.Add(item);
-                parentItem.HasChildren = true;
-                parentItem.ChildrenCount = parentItem.Children.Count;
+                int parentPid = node.Parent.Process.Pid;
+                if (_allProcessesMap.TryGetValue(parentPid, out var parentItem) &&
+                    parentItem.MatchesSnapshot(node.Parent.Process))
+                {
+                    item.ParentName = parentItem.Name;
+                    parentItem.Children.Add(item);
+                    parentItem.HasChildren = true;
+                    parentItem.ChildrenCount = parentItem.Children.Count;
+                }
             }
         }
     }
 
-    public async Task TerminateSelectedAsync()
+    private async Task ExecuteTerminationWithLockAsync(Func<CancellationToken, Task> operation)
     {
-        if (_selectedProcess == null)
+        lock (_terminationStateLock)
         {
-            ShowStatus("Please select a target process from the matrix first.", isError: true);
+            if (_isDisposed) return;
+        }
+
+        if (!await _terminationLock.WaitAsync(0).ConfigureAwait(true))
+        {
+            ShowStatus("A process termination operation is already in progress.", isError: false);
             return;
         }
 
-        int targetPid = _selectedProcess.Pid;
-        string targetName = _selectedProcess.Name;
-
-        if (_selectedProcess.IsCriticalSystemProcess)
+        var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_terminationStateLock)
         {
-            ShowStatus($"Access Denied: Protected System process '{targetName}' (PID: {targetPid}) is critical to Windows operation and cannot be terminated.", isError: true);
-            return;
-        }
-
-        // Check if process has descendants
-        var tree = _actionService.BuildTree(_lastSnapshots);
-        var descendantPids = tree.GetDescendantPids(targetPid);
-
-        if (descendantPids.Count > 0 && ConfirmKillTreeCallback != null)
-        {
-            var rootSnap = _lastSnapshots.FirstOrDefault(s => s.Pid == targetPid)
-                           ?? new ProcessSnapshot(targetPid, targetName, 0, 0, 0, 0, 0, null, null, false);
-            var childSnaps = _lastSnapshots.Where(s => descendantPids.Contains(s.Pid)).ToList();
-
-            var (confirmed, entireTree) = await ConfirmKillTreeCallback(rootSnap, childSnaps);
-            if (!confirmed)
+            if (_isDisposed)
             {
+                _terminationLock.Release();
+                return;
+            }
+            _activeTerminationTask = tcs.Task;
+        }
+
+        try
+        {
+            await operation(_disposeCts.Token).ConfigureAwait(true);
+        }
+        finally
+        {
+            bool disposeNow = false;
+            try
+            {
+                _terminationLock.Release();
+            }
+            finally
+            {
+                lock (_terminationStateLock)
+                {
+                    tcs.TrySetResult(true);
+                    _activeTerminationTask = null;
+                    if (_isDisposed && !_terminationLockDisposed)
+                    {
+                        _terminationLockDisposed = true;
+                        disposeNow = true;
+                    }
+                }
+
+                if (disposeNow)
+                {
+                    _terminationLock.Dispose();
+                    _disposeCts.Dispose();
+                }
+            }
+        }
+    }
+
+    public Task TerminateSelectedAsync()
+    {
+        return ExecuteTerminationWithLockAsync(async ct =>
+        {
+            if (_selectedProcess == null)
+            {
+                ShowStatus("Please select a target process from the matrix first.", isError: true);
                 return;
             }
 
-            if (entireTree)
+            var targetIdentity = _selectedProcess.Identity;
+            int targetPid = targetIdentity.Pid;
+            string targetName = targetIdentity.ProcessName;
+
+            if (_selectedProcess.IsCriticalSystemProcess)
             {
-                var treeResult = await _actionService.TerminateTreeAsync(targetPid, _lastSnapshots);
+                ShowStatus($"Access Denied: Protected System process '{targetName}' (PID: {targetPid}) is critical to Windows operation and cannot be terminated.", isError: true);
+                return;
+            }
+
+            // Check if process has descendants on a background thread to prevent UI hitching
+            var snapshots = _lastSnapshots;
+            var descendantPids = await Task.Run(() =>
+            {
+                var tree = _actionService.BuildTree(snapshots);
+                return tree.GetDescendantPids(targetPid);
+            }, ct).ConfigureAwait(true);
+
+            if (ct.IsCancellationRequested) return;
+
+            if (descendantPids.Count > 0 && ConfirmKillTreeCallback != null)
+            {
+                var rootSnap = snapshots.FirstOrDefault(s => _selectedProcess.MatchesSnapshot(s))
+                               ?? new ProcessSnapshot(targetPid, targetName, 0, 0, 0, 0, 0, targetIdentity.StartTime, targetIdentity.ExecutablePath, false);
+                var childSnaps = snapshots.Where(s => descendantPids.Contains(s.Pid)).ToList();
+
+                var (confirmed, entireTree) = await ConfirmKillTreeCallback(rootSnap, childSnaps);
+                if (!confirmed || ct.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                if (entireTree)
+                {
+                    var treeResult = await _actionService.TerminateTreeAsync(targetIdentity, snapshots, cancellationToken: ct).ConfigureAwait(true);
+                    if (ct.IsCancellationRequested) return;
+                    if (treeResult.OverallSuccess)
+                    {
+                        ShowStatus($"[KILL-TREE COMPLETED] Successfully terminated {treeResult.ProcessResults.Count} processes in '{targetName}' topology.", isError: false);
+                    }
+                    else
+                    {
+                        var failed = treeResult.ProcessResults.Where(r => r.Status != ProcessTerminationStatus.Success && r.Status != ProcessTerminationStatus.AlreadyExited).ToList();
+                        var firstFailure = failed.FirstOrDefault();
+                        string failureReason = firstFailure != null ? $" ({firstFailure.Status}: {firstFailure.Message})" : string.Empty;
+                        ShowStatus($"[TERMINATION ABORTED] Terminated {treeResult.ProcessResults.Count - failed.Count} processes. Operation aborted safely: {failureReason}", isError: true);
+                    }
+                    return;
+                }
+            }
+
+            // Single process termination confirmation
+            var targetSnap = snapshots.FirstOrDefault(s => _selectedProcess.MatchesSnapshot(s));
+
+            if (ConfirmKillProcessCallback != null)
+            {
+                var snapForConfirm = targetSnap ?? new ProcessSnapshot(targetPid, targetName, 0, 0, 0, 0, 0, targetIdentity.StartTime, targetIdentity.ExecutablePath, false);
+                bool confirmed = await ConfirmKillProcessCallback(snapForConfirm);
+                if (!confirmed || ct.IsCancellationRequested) return;
+            }
+
+            // Single process termination with verifiable immutable ProcessIdentity
+            var result = await _actionService.TerminateProcessAsync(
+                targetIdentity,
+                cancellationToken: ct).ConfigureAwait(true);
+
+            if (ct.IsCancellationRequested) return;
+
+            if (result.Status == ProcessTerminationStatus.Success)
+            {
+                ShowStatus($"[SUCCESS] {result.Message}", isError: false);
+            }
+            else if (result.Status == ProcessTerminationStatus.AlreadyExited)
+            {
+                ShowStatus($"[INFO] {result.Message}", isError: false);
+            }
+            else if (result.Status == ProcessTerminationStatus.Cancelled)
+            {
+                ShowStatus($"[CANCELLED] {result.Message}", isError: false);
+            }
+            else if (result.Status == ProcessTerminationStatus.IdentityMismatch)
+            {
+                ShowStatus($"[ABORTED - PID RECYCLED] {result.Message}", isError: true);
+            }
+            else if (result.Status == ProcessTerminationStatus.ProtectedProcess)
+            {
+                ShowStatus($"[PROTECTED PROCESS] {result.Message}", isError: true);
+            }
+            else if (result.Status == ProcessTerminationStatus.AccessDenied)
+            {
+                ShowStatus($"[ACCESS DENIED] {result.Message}", isError: true);
+            }
+            else if (result.Status == ProcessTerminationStatus.ValidationFailed)
+            {
+                ShowStatus($"[VALIDATION REFUSED] {result.Message}", isError: true);
+            }
+            else
+            {
+                ShowStatus($"[TERMINATION FAILED] {result.Message}", isError: true);
+            }
+        });
+    }
+
+    public Task TerminateTreeSelectedAsync()
+    {
+        return ExecuteTerminationWithLockAsync(async ct =>
+        {
+            if (_selectedProcess == null)
+            {
+                ShowStatus("Please select a target process from the matrix first.", isError: true);
+                return;
+            }
+
+            var targetIdentity = _selectedProcess.Identity;
+            int targetPid = targetIdentity.Pid;
+            string targetName = targetIdentity.ProcessName;
+
+            if (_selectedProcess.IsCriticalSystemProcess)
+            {
+                ShowStatus($"Access Denied: Protected System process '{targetName}' (PID: {targetPid}) cannot be terminated.", isError: true);
+                return;
+            }
+
+            var snapshots = _lastSnapshots;
+            var descendantPids = await Task.Run(() =>
+            {
+                var tree = _actionService.BuildTree(snapshots);
+                return tree.GetDescendantPids(targetPid);
+            }, ct).ConfigureAwait(true);
+
+            if (ct.IsCancellationRequested) return;
+
+            var rootSnap = snapshots.FirstOrDefault(s => _selectedProcess.MatchesSnapshot(s))
+                           ?? new ProcessSnapshot(targetPid, targetName, 0, 0, 0, 0, 0, targetIdentity.StartTime, targetIdentity.ExecutablePath, false);
+
+            if (ConfirmKillTreeCallback != null)
+            {
+                var childSnaps = snapshots.Where(s => descendantPids.Contains(s.Pid)).ToList();
+
+                var (confirmed, entireTree) = await ConfirmKillTreeCallback(rootSnap, childSnaps);
+                if (!confirmed || ct.IsCancellationRequested) return;
+
+                var treeResult = await _actionService.TerminateTreeAsync(targetIdentity, snapshots, cancellationToken: ct).ConfigureAwait(true);
+                if (ct.IsCancellationRequested) return;
                 if (treeResult.OverallSuccess)
                 {
                     ShowStatus($"[KILL-TREE COMPLETED] Successfully terminated {treeResult.ProcessResults.Count} processes in '{targetName}' topology.", isError: false);
@@ -621,81 +1058,138 @@ public class ProcessListViewModel : ViewModelBase
                 else
                 {
                     var failed = treeResult.ProcessResults.Where(r => r.Status != ProcessTerminationStatus.Success && r.Status != ProcessTerminationStatus.AlreadyExited).ToList();
-                    ShowStatus($"[PARTIAL TERMINATION] Terminated {treeResult.ProcessResults.Count - failed.Count} processes. {failed.Count} protected processes could not be terminated.", isError: true);
+                    var firstFailure = failed.FirstOrDefault();
+                    string failureReason = firstFailure != null ? $" ({firstFailure.Status}: {firstFailure.Message})" : string.Empty;
+                    ShowStatus($"[TERMINATION ABORTED] Terminated {treeResult.ProcessResults.Count - failed.Count} processes. Operation aborted safely: {failureReason}", isError: true);
                 }
-                return;
-            }
-        }
-
-        // Single process termination confirmation
-        if (ConfirmKillProcessCallback != null)
-        {
-            var targetSnap = _lastSnapshots.FirstOrDefault(s => s.Pid == targetPid)
-                             ?? new ProcessSnapshot(targetPid, targetName, 0, 0, 0, 0, 0, null, null, false);
-            bool confirmed = await ConfirmKillProcessCallback(targetSnap);
-            if (!confirmed) return;
-        }
-
-        // Single process termination
-        var result = await _actionService.TerminateProcessAsync(targetPid);
-        if (result.Status == ProcessTerminationStatus.Success)
-        {
-            ShowStatus($"[SUCCESS] {result.Message}", isError: false);
-        }
-        else if (result.Status == ProcessTerminationStatus.AlreadyExited)
-        {
-            ShowStatus($"[INFO] {result.Message}", isError: false);
-        }
-        else
-        {
-            ShowStatus($"[TERMINATION FAILED] {result.Message}", isError: true);
-        }
-    }
-
-    public async Task TerminateTreeSelectedAsync()
-    {
-        if (_selectedProcess == null)
-        {
-            ShowStatus("Please select a target process from the matrix first.", isError: true);
-            return;
-        }
-
-        int targetPid = _selectedProcess.Pid;
-        string targetName = _selectedProcess.Name;
-
-        if (_selectedProcess.IsCriticalSystemProcess)
-        {
-            ShowStatus($"Access Denied: Protected System process '{targetName}' (PID: {targetPid}) cannot be terminated.", isError: true);
-            return;
-        }
-
-        var tree = _actionService.BuildTree(_lastSnapshots);
-        var descendantPids = tree.GetDescendantPids(targetPid);
-
-        if (ConfirmKillTreeCallback != null)
-        {
-            var rootSnap = _lastSnapshots.FirstOrDefault(s => s.Pid == targetPid)
-                           ?? new ProcessSnapshot(targetPid, targetName, 0, 0, 0, 0, 0, null, null, false);
-            var childSnaps = _lastSnapshots.Where(s => descendantPids.Contains(s.Pid)).ToList();
-
-            var (confirmed, entireTree) = await ConfirmKillTreeCallback(rootSnap, childSnaps);
-            if (!confirmed) return;
-
-            var treeResult = await _actionService.TerminateTreeAsync(targetPid, _lastSnapshots);
-            if (treeResult.OverallSuccess)
-            {
-                ShowStatus($"[KILL-TREE COMPLETED] Successfully terminated {treeResult.ProcessResults.Count} processes in '{targetName}' topology.", isError: false);
             }
             else
             {
-                var failed = treeResult.ProcessResults.Where(r => r.Status != ProcessTerminationStatus.Success && r.Status != ProcessTerminationStatus.AlreadyExited).ToList();
-                ShowStatus($"[PARTIAL TERMINATION] Terminated {treeResult.ProcessResults.Count - failed.Count} processes. {failed.Count} protected processes could not be terminated.", isError: true);
+                var treeResult = await _actionService.TerminateTreeAsync(targetIdentity, snapshots, cancellationToken: ct).ConfigureAwait(true);
+                if (ct.IsCancellationRequested) return;
+                ShowStatus($"Terminated {treeResult.ProcessResults.Count} processes in tree.", !treeResult.OverallSuccess);
+            }
+        });
+    }
+
+    public int DisposeAsyncCount { get; private set; }
+    public int DisposeCount { get; private set; }
+    public int TotalDisposalCount => DisposeCount + DisposeAsyncCount;
+
+    public async ValueTask DisposeAsync()
+    {
+        DisposeAsyncCount++;
+        Task? taskToWait = null;
+        lock (_terminationStateLock)
+        {
+            if (_isDisposed) return;
+            _isDisposed = true;
+            try { _disposeCts.Cancel(); } catch (ObjectDisposedException) { }
+            taskToWait = _activeTerminationTask;
+        }
+
+        CleanupState();
+
+        var pendingBgTasks = _activeBackgroundTasks.Keys.ToArray();
+        if (pendingBgTasks.Length > 0)
+        {
+            try
+            {
+                await Task.WhenAll(pendingBgTasks).ConfigureAwait(false);
+            }
+            catch { }
+        }
+
+        if (taskToWait != null)
+        {
+            try
+            {
+                await taskToWait.ConfigureAwait(false);
+            }
+            catch
+            {
             }
         }
         else
         {
-            var treeResult = await _actionService.TerminateTreeAsync(targetPid, _lastSnapshots);
-            ShowStatus($"Terminated {treeResult.ProcessResults.Count} processes in tree.", !treeResult.OverallSuccess);
+            lock (_terminationStateLock)
+            {
+                if (!_terminationLockDisposed)
+                {
+                    _terminationLockDisposed = true;
+                    _terminationLock.Dispose();
+                    _disposeCts.Dispose();
+                }
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        DisposeCount++;
+        lock (_terminationStateLock)
+        {
+            if (_isDisposed) return;
+            _isDisposed = true;
+            try { _disposeCts.Cancel(); } catch (ObjectDisposedException) { }
+
+            CleanupState();
+
+            var pendingBgTasks = _activeBackgroundTasks.Keys.ToArray();
+            if (pendingBgTasks.Length > 0)
+            {
+                try
+                {
+                    Task.WaitAll(pendingBgTasks, TimeSpan.FromMilliseconds(500));
+                }
+                catch { }
+            }
+
+            if (_activeTerminationTask == null && !_terminationLockDisposed)
+            {
+                _terminationLockDisposed = true;
+                _terminationLock.Dispose();
+                _disposeCts.Dispose();
+            }
+        }
+    }
+
+    private void CleanupState()
+    {
+        ConfirmKillTreeCallback = null;
+        ConfirmKillProcessCallback = null;
+        RequestScannerSweep = null;
+
+        _allProcessesList.Clear();
+        _allProcessesMap.Clear();
+        _heuristicCache.Clear();
+        _inFlightEvaluations.Clear();
+
+        foreach (var kvp in _pidCancellationSources)
+        {
+            try { kvp.Value.Cancel(); kvp.Value.Dispose(); } catch { }
+        }
+        _pidCancellationSources.Clear();
+
+        _previousRowOrder.Clear();
+
+        if (System.Windows.Application.Current?.Dispatcher is { } d)
+        {
+            if (!d.HasShutdownStarted && !d.HasShutdownFinished)
+            {
+                if (!d.CheckAccess())
+                {
+                    try { d.Invoke(FilteredProcesses.Clear); } catch { }
+                }
+                else
+                {
+                    FilteredProcesses.Clear();
+                }
+            }
+        }
+        else
+        {
+            FilteredProcesses.Clear();
         }
     }
 
@@ -727,7 +1221,7 @@ public class ProcessListViewModel : ViewModelBase
             // Build hierarchical view:
             // Find root items in current filtered set
             var filteredSet = new HashSet<int>(items.Select(i => i.Pid));
-            var roots = _allProcessesList.Where(p => p.ParentPid <= 0 || !_allProcessesMap.ContainsKey(p.ParentPid)).ToList();
+            var roots = _allProcessesList.Where(p => p.ParentName == null).ToList();
 
             // Sort roots
             roots = SortItems(roots);
@@ -811,6 +1305,7 @@ public class ProcessListViewModel : ViewModelBase
                 "StartTime" => Nullable.Compare(a.StartTime, b.StartTime),
                 "DiskBytesPerSec" => CompareWithDeadband(a.DiskBytesPerSec, b.DiskBytesPerSec, 10240.0), // 10 KB/s noise threshold
                 "RamBytes" => CompareWithDeadband(a.RamBytes, b.RamBytes, RamNoiseThreshold),
+                "Network" => 0, // Per-process network telemetry unavailable; preserve stable order
                 _ => CompareWithDeadband(a.CpuPercent, b.CpuPercent, CpuNoiseThreshold) // "CpuPercent"
             };
 

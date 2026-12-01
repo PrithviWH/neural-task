@@ -28,6 +28,19 @@ public static class ThemeManager
         var app = Application.Current;
         if (app == null) return;
 
+        // Marshal to the Application's Dispatcher if called from another thread (e.g., parallel tests or background init)
+        if (app.Dispatcher != null && !app.Dispatcher.CheckAccess())
+        {
+            if (app.Dispatcher.HasShutdownStarted || app.Dispatcher.HasShutdownFinished)
+            {
+                CurrentTheme = theme;
+                _initialized = true;
+                return;
+            }
+            app.Dispatcher.Invoke(() => ApplyTheme(theme));
+            return;
+        }
+
         var targetUri = new Uri(theme == ThemeMode.Dark ? DarkThemeSource : LightThemeSource, UriKind.Absolute);
 
         // Find existing theme dictionary in root merged dictionaries
@@ -39,13 +52,21 @@ public static class ThemeManager
 
         var newDict = new ResourceDictionary { Source = targetUri };
 
-        if (existingDict != null)
+        try
         {
-            var index = app.Resources.MergedDictionaries.IndexOf(existingDict);
-            app.Resources.MergedDictionaries[index] = newDict;
+            if (existingDict != null)
+            {
+                var index = app.Resources.MergedDictionaries.IndexOf(existingDict);
+                app.Resources.MergedDictionaries[index] = newDict;
+            }
+            else
+            {
+                app.Resources.MergedDictionaries.Add(newDict);
+            }
         }
-        else
+        catch (NullReferenceException)
         {
+            // Guard against WPF ResourceDictionary.RemoveOwner race during headless test teardown
             app.Resources.MergedDictionaries.Add(newDict);
         }
 

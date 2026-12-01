@@ -18,6 +18,27 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
+    <Version>0.3.0</Version>
+    <AssemblyTitle>NeuralTask</AssemblyTitle>
+    <Product>NeuralTask</Product>
+    <Authors>NeuralTask Contributors</Authors>
+    <Description>Futuristic AI-Hologram Process &amp; System Monitor for Windows (.NET 8 + WPF-UI)</Description>
+    <RepositoryUrl>https://github.com/PrithviWH/neural-task</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>windows;task-manager;system-monitor;process-monitor;wpf;dotnet8;telemetry;hud</PackageTags>
   </PropertyGroup>
+
+  <Target Name="CopyPluginsOnPublish" AfterTargets="Publish">
+    <PropertyGroup>
+      <GpuPluginBuildDir>$(MSBuildThisFileDirectory)..\plugins\NeuralTask.Plugins.Gpu\bin\$(Configuration)\net8.0-windows</GpuPluginBuildDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <GpuPluginPublishFiles Include="$(GpuPluginBuildDir)\NeuralTask.Plugins.Gpu.dll;$(GpuPluginBuildDir)\plugin.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(GpuPluginPublishFiles)"
+          DestinationFolder="$(PublishDir)plugins\Gpu\"
+          SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>
