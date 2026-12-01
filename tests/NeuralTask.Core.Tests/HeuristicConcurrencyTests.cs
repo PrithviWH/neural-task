@@ -93,7 +93,9 @@ public class HeuristicConcurrencyTests
     {
         // Arrange: Start with controlled delay so evaluation is in-flight
         var engine = new ControlledHeuristicFlagEngine { SimulateDelay = true };
-        var listVm = new ProcessListViewModel(heuristicEngine: engine);
+        var listVm = new ProcessListViewModel(
+            heuristicEngine: engine,
+            dispatcher: System.Windows.Threading.Dispatcher.CurrentDispatcher);
 
         var tStart = DateTimeOffset.UtcNow;
         var snapDisappearing = new ProcessSnapshot(500, "flagged_temp.exe", 1, 1.0, 1024, 0, 0, tStart, @"C:\temp.exe", false);
@@ -113,8 +115,19 @@ public class HeuristicConcurrencyTests
         // Release the background evaluation
         engine.EvaluationBlocker.TrySetResult(true);
 
-        // Allow background continuation to execute
-        await Task.Delay(100);
+        // Wait for background continuation and pump Dispatcher queue deterministically
+        for (int i = 0; i < 40; i++)
+        {
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(
+                System.Windows.Threading.DispatcherPriority.Background,
+                new Action(() => { }));
+
+            if (listVm.FilteredProcesses.Count == 1 && listVm.FilteredProcesses[0].HeuristicResult != null)
+            {
+                break;
+            }
+            await Task.Delay(50);
+        }
 
         // Assert: PID 500 must NOT be in the list, and PID 501 must be updated
         Assert.Single(listVm.FilteredProcesses);

@@ -128,8 +128,9 @@ public class AuditRemediationTests
             }
 
             uint afterHandles = GetGuiResources(GetCurrentProcess(), 0 /* GR_GDIOBJECTS */);
+            long delta = (long)afterHandles - (long)baselineHandles;
             // Allow small variance for GC/GDI+, but verify we didn't leak 200+ Icon handles
-            Assert.True(afterHandles - baselineHandles < 20, $"GDI handle count grew by {afterHandles - baselineHandles}");
+            Assert.True(delta < 20, $"GDI handle count grew by {delta}");
         }
         finally
         {
@@ -157,6 +158,68 @@ public class AuditRemediationTests
 
         Assert.Equal(2, vm.HighImpactCount);
         Assert.Equal(vm.HighImpactCount, vm.FilteredEntries.Count);
+    }
+
+    [Fact]
+    public void PluginManager_UnmanifestedGpuNamedDll_IsNotAutoTrusted()
+    {
+        var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        var gpuDllCandidate = Path.Combine(baseDir, "NeuralTask.Plugins.Gpu.dll");
+        Assert.True(File.Exists(gpuDllCandidate));
+
+        var tempDir = Path.Combine(Path.GetTempPath(), $"NeuralTask_EvilGpu_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            // Copy DLL with "Gpu" in its filename and NO plugin.json manifest
+            File.Copy(gpuDllCandidate, Path.Combine(tempDir, "EvilGpuPlugin.dll"), overwrite: true);
+
+            using var manager = new PluginManager(tempDir);
+            manager.DiscoverAndLoadPlugins();
+
+            var panel = Assert.Single(manager.LoadedPanels);
+            Assert.Equal(NeuralTask.Contracts.PluginTrustLevel.Unverified, panel.TrustLevel);
+            Assert.False(panel.IsEnabled);
+
+            manager.UnloadAll();
+        }
+        finally
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            try
+            {
+                if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    [Fact]
+    public void GpuTelemetrySampler_DeduplicatesDuplicateDxgiIntegratedAdapters()
+    {
+        var resolver = new StubGpuAdapterResolver(new[]
+        {
+            new NeuralTask.Plugins.Gpu.GpuAdapterIdentity("NVIDIA GeForce RTX 3060 Laptop GPU", "0x0_0x100", 6L * 1024 * 1024 * 1024, 0x10DE, 0x2520, false),
+            new NeuralTask.Plugins.Gpu.GpuAdapterIdentity("AMD Radeon(TM) Graphics", "0x0_0x200", 512L * 1024 * 1024, 0x1002, 0x1638, false),
+            new NeuralTask.Plugins.Gpu.GpuAdapterIdentity("AMD Radeon(TM) Graphics", "0x0_0x201", 512L * 1024 * 1024, 0x1002, 0x1638, false)
+        });
+
+        using var sampler = new NeuralTask.Plugins.Gpu.GpuTelemetrySampler(adapterResolver: resolver);
+        sampler.DiscoverDevices();
+
+        Assert.Equal(2, sampler.DiscoveredDevices.Count);
+        Assert.Single(sampler.DiscoveredDevices, d => d.Name.Contains("AMD Radeon"));
+    }
+
+    private sealed class StubGpuAdapterResolver : NeuralTask.Plugins.Gpu.IGpuAdapterResolver
+    {
+        private readonly IReadOnlyList<NeuralTask.Plugins.Gpu.GpuAdapterIdentity> _adapters;
+        public StubGpuAdapterResolver(IReadOnlyList<NeuralTask.Plugins.Gpu.GpuAdapterIdentity> adapters) => _adapters = adapters;
+        public IReadOnlyList<NeuralTask.Plugins.Gpu.GpuAdapterIdentity> DiscoverAdapters() => _adapters;
     }
 
     private static StartupEntry CreateStartupEntry(string name, int score)

@@ -61,8 +61,8 @@ NeuralTask prioritizes metric precision over misleading approximations:
 
 1. **Clone the repository:**
    ```powershell
-   git clone https://github.com/your-username/NeuralTask.git
-   cd NeuralTask
+   git clone https://github.com/PrithviWH/neural-task.git
+   cd neural-task
    ```
 
 2. **Restore dependencies:**
@@ -296,10 +296,10 @@ One-click snapshot export affordances directly in the Dashboard header toolbar:
 ## Roadmap Overview
 * **v0.1 (Released):** Core holographic & holo-glass themes, live process table with multi-column sorting, fuzzy search, safe kill-tree with creation timestamp checks, neural topology dialog, real-time hardware graphs, and persistent system tray mini-graph.
 * **v0.2 (Released):** Explainable 0-100 startup impact scoring with Time vs. Resource split, multi-source enumeration, binary `StartupApproved` toggle, admin elevation handling, local-only suspicious-process heuristic triage (PRD §8.4), structured "Copy Process Info" with async SHA-256 hashing, and redesigned Holo-Glass light theme with verified WCAG AA compliance.
-* **v0.3 (Current):** Historical telemetry store (`HistoryStore`) with rolling 30–60m memory-budgeted retention, scrubbable timeline control, local-only restart persistence, and versioned JSON / RFC 4180 CSV snapshot exports.
-* **v0.4+:** Plugin architecture (PRD §8.5) and community widgets.
+* **v0.3 (Current):** Historical telemetry store (`HistoryStore`) with rolling 30–60m memory-budgeted retention, scrubbable timeline control, local-only restart persistence, versioned JSON / RFC 4180 CSV snapshot exports, and in-process plugin architecture (`INeuralTaskPanel`, `PluginManager`, `SafePluginPanel`, and first-party `NeuralTask.Plugins.Gpu`).
+* **v0.4+:** Out-of-process worker isolation (`NeuralTask.PluginHost.exe`) and community widgets.
 
 ---
 
 ## Licensing
-Provisional open-source notice. License choice (MIT vs. GPLv3) is pending community alignment per PRD §12.
+Licensed under the **MIT License**. See [LICENSE](file:///d:/My%20Projects/tech-project/LICENSE) for full terms.

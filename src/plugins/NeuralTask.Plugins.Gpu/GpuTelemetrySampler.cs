@@ -261,8 +261,23 @@ public class GpuTelemetrySampler : IDisposable, IAsyncDisposable
 
                 foreach (var dxgi in physicalDxgiAdapters)
                 {
+                    // Deduplicate identical LUIDs (e.g., indirect/virtual display mirrors sharing the same adapter)
+                    if (!string.IsNullOrEmpty(dxgi.Luid) &&
+                        _discoveredDevices.Any(d => string.Equals(d.Luid, dxgi.Luid, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue;
+                    }
+
                     bool isNvidia = dxgi.Name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) || dxgi.Name.Contains("GeForce", StringComparison.OrdinalIgnoreCase);
                     bool isDiscrete = isNvidia || dxgi.DedicatedBytes >= 2L * 1024 * 1024 * 1024;
+
+                    // Deduplicate identical integrated GPUs reported multiple times by DXGI (e.g. hybrid + virtual display outputs)
+                    if (!isDiscrete &&
+                        _discoveredDevices.Any(d => !d.IsDiscrete && string.Equals(d.Name, dxgi.Name, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue;
+                    }
+
                     if (isNvidia) _hasNvidia = true;
 
                     string driverVersion = "WDDM 3.1";
@@ -278,10 +293,11 @@ public class GpuTelemetrySampler : IDisposable, IAsyncDisposable
                     }
 
                     string shortName = CleanShortName(dxgi.Name, isNvidia);
-                    double powerTarget = isDiscrete ? 80.0 : 35.0;
-                    int boostClock = isNvidia ? 2100 : 1800;
-                    int memClock = isNvidia ? 7151 : 1600;
-                    string dxLevel = isNvidia ? "Direct3D 12.2 • Feature Level 12_2 (DirectX 12 Ultimate)" : "Direct3D 12.2 • Feature Level 12_1";
+                    // Only report hardware capabilities that are genuinely verified; leave unverified specs as 0 / null
+                    double powerTarget = 0;
+                    int boostClock = 0;
+                    int memClock = 0;
+                    string dxLevel = "Direct3D (Adapter Detected)";
 
                     // Carry DXGI LUID directly on discovered GpuDeviceInfo to avoid name-based matching
                     _discoveredDevices.Add(new GpuDeviceInfo(
@@ -351,10 +367,10 @@ public class GpuTelemetrySampler : IDisposable, IAsyncDisposable
 
                         if (isNvidia) _hasNvidia = true;
 
-                        double powerTarget = isDiscrete ? 80.0 : 35.0;
-                        int boostClock = isNvidia ? 2100 : 1800;
-                        int memClock = isNvidia ? 7151 : 1600;
-                        string dxLevel = isNvidia ? "Direct3D 12.2 • Feature Level 12_2 (DirectX 12 Ultimate)" : "Direct3D 12.2 • Feature Level 12_1";
+                        double powerTarget = 0;
+                        int boostClock = 0;
+                        int memClock = 0;
+                        string dxLevel = "Direct3D (Adapter Detected)";
                         string shortName = CleanShortName(name, isNvidia);
 
                         _discoveredDevices.Add(new GpuDeviceInfo(
@@ -362,7 +378,7 @@ public class GpuTelemetrySampler : IDisposable, IAsyncDisposable
                             ShortName: shortName,
                             DedicatedBytes: vramBytes,
                             DriverVersion: $"v{driver}",
-                            VideoProcessor: isNvidia ? $"{name} (GA106)" : name,
+                            VideoProcessor: name,
                             IsDiscrete: isDiscrete,
                             PowerTargetWatts: powerTarget,
                             BoostClockMhz: boostClock,
@@ -1113,9 +1129,9 @@ public class GpuTelemetrySampler : IDisposable, IAsyncDisposable
                 PowerWatts: currentPower,
                 PowerTargetWatts: current.PowerTargetWatts,
                 CoreClockMhz: coreClock,
-                BoostClockMhz: current.BoostClockMhz,
+                BoostClockMhz: current.BoostClockMhz > 0 ? current.BoostClockMhz : null,
                 MemoryClockMhz: memClock,
-                MemoryClockMaxMhz: 7500,
+                MemoryClockMaxMhz: current.MemoryClockMhz > 0 ? current.MemoryClockMhz : null,
                 VoltageV: voltageV,
                 ThrottleStatus: throttleStatus,
                 FanSpeedRpm: fanRpm,

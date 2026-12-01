@@ -568,7 +568,7 @@ public class ProcessListViewModel : ViewModelBase, IDisposable, IAsyncDisposable
         if (_isDisposed) return;
 
         var d = _dispatcher ?? System.Windows.Application.Current?.Dispatcher;
-        if (d != null)
+        if (d != null && d.Thread.IsAlive)
         {
             if (d.HasShutdownStarted || d.HasShutdownFinished) return;
 

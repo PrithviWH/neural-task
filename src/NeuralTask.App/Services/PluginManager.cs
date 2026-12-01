@@ -10,8 +10,11 @@ namespace NeuralTask.App.Services;
 
 /// <summary>
 /// Discovers and manages external extension panels from a local plugins folder.
-/// Enforces complete failure isolation, manifest validation, binary hash verification,
-/// explicit user approval gates, and per-plugin exception boundaries.
+/// Executes trusted/approved plugins in-process inside a collectible <see cref="PluginLoadContext"/>
+/// with manifest validation, SHA-256 hash verification, explicit user approval gates, and
+/// managed exception containment via <see cref="SafePluginPanel"/>.
+/// Note: <see cref="PluginLoadContext"/> is not an OS security sandbox; out-of-process worker
+/// isolation (<c>NeuralTask.PluginHost.exe</c>) is not yet shipped.
 /// </summary>
 public class PluginManager : IPluginManager
 {
@@ -279,29 +282,25 @@ public class PluginManager : IPluginManager
             return;
         }
 
-        // Check if allowlisted first-party plugin (e.g. NeuralTask.Plugins.Gpu.dll or gpu-monitor)
-        bool isGpuPlugin = fileName.Equals("NeuralTask.Plugins.Gpu.dll", StringComparison.OrdinalIgnoreCase) ||
-                           fileName.Contains("Gpu", StringComparison.OrdinalIgnoreCase);
-
+        // Unmanifested DLLs are never auto-trusted by filename or substring.
+        // They require explicit user approval (and a valid plugin.json manifest for full verification).
         var baseName = Path.GetFileNameWithoutExtension(dllPath);
         var manifest = new PluginManifest
         {
-            Id = isGpuPlugin ? "gpu-monitor" : baseName.ToLowerInvariant(),
-            Name = isGpuPlugin ? "GPU Monitor" : baseName,
-            Publisher = isGpuPlugin ? "NeuralTask First Party" : "Unsigned / Loose File",
-            Version = isGpuPlugin ? "1.0.0" : "0.0.0",
+            Id = baseName.ToLowerInvariant(),
+            Name = baseName,
+            Publisher = "Unsigned / Loose File",
+            Version = "0.0.0",
             EntryAssembly = fileName,
-            TargetNeuralTaskVersion = "1.0.0"
+            TargetNeuralTaskVersion = "0.3.0"
         };
 
-        bool isTrusted = isGpuPlugin || _trustValidator.TrustedAllowlist.Contains(manifest.Id);
         bool isApproved = _approvalStore.IsApproved(manifest.Id);
 
-        if (isTrusted || isApproved)
+        if (isApproved)
         {
             _activeContexts.Add(loadContext);
-            var trustLevel = isTrusted ? PluginTrustLevel.Trusted : PluginTrustLevel.Approved;
-            ActivatePanelTypes(panelTypes, dllPath, manifest, trustLevel);
+            ActivatePanelTypes(panelTypes, dllPath, manifest, PluginTrustLevel.Approved);
         }
         else
         {

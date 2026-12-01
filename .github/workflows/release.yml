@@ -1,0 +1,69 @@
+name: NeuralTask Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore NeuralTask.sln
+
+      - name: Build solution
+        run: dotnet build NeuralTask.sln --configuration Release --no-restore
+
+      - name: Run Release tests (excluding interactive desktop UI smoke tests)
+        run: dotnet test NeuralTask.sln --configuration Release --no-build --filter "Category!=UI" -- xUnit.ParallelizeTestCollections=false
+
+      - name: Publish single-file win-x64
+        run: dotnet publish src/NeuralTask.App/NeuralTask.App.csproj -c Release -p:PublishProfile=win-x64-singlefile --no-restore -o artifacts/win-x64
+
+      - name: Stage first-party GPU plugin into publish output
+        shell: pwsh
+        run: |
+          $pluginSrc = "src/plugins/NeuralTask.Plugins.Gpu/bin/Release/net8.0-windows"
+          $pluginDst = "artifacts/win-x64/plugins/Gpu"
+          New-Item -ItemType Directory -Force -Path $pluginDst | Out-Null
+          Copy-Item "$pluginSrc/NeuralTask.Plugins.Gpu.dll" -Destination $pluginDst -Force
+          Copy-Item "$pluginSrc/plugin.json" -Destination $pluginDst -Force
+
+      - name: Validate publish artifacts
+        shell: pwsh
+        run: |
+          $required = @(
+            "artifacts/win-x64/NeuralTask.App.exe",
+            "artifacts/win-x64/plugins/Gpu/NeuralTask.Plugins.Gpu.dll",
+            "artifacts/win-x64/plugins/Gpu/plugin.json"
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) {
+              Write-Error "Missing required release artifact: $file"
+              exit 1
+            }
+          }
+          Write-Host "All required release artifacts verified."
+
+      - name: Package release archive
+        shell: pwsh
+        run: Compress-Archive -Path artifacts/win-x64/* -DestinationPath NeuralTask-${{ github.ref_name }}-win-x64.zip -Force
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: NeuralTask-${{ github.ref_name }}-win-x64.zip
+          generate_release_notes: true

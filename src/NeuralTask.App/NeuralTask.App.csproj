@@ -20,4 +20,16 @@
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
 
+  <Target Name="CopyPluginsOnPublish" AfterTargets="Publish">
+    <PropertyGroup>
+      <GpuPluginBuildDir>$(MSBuildThisFileDirectory)..\plugins\NeuralTask.Plugins.Gpu\bin\$(Configuration)\net8.0-windows</GpuPluginBuildDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <GpuPluginPublishFiles Include="$(GpuPluginBuildDir)\NeuralTask.Plugins.Gpu.dll;$(GpuPluginBuildDir)\plugin.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(GpuPluginPublishFiles)"
+          DestinationFolder="$(PublishDir)plugins\Gpu\"
+          SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>

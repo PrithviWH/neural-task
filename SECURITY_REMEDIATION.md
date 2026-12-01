@@ -88,7 +88,7 @@ This document establishes the official security, reliability, and architectural 
   - Benchmark test validating `DashboardViewModel.ApplyMetrics` completes in under 5ms on the UI Dispatcher.
   - Unit test confirming zero process execution (`Process.Start`) occurs during Dispatcher-driven view model updates.
   - Verification that GPU telemetry continues updating smoothly in the UI without stutters.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -123,7 +123,7 @@ This document establishes the official security, reliability, and architectural 
   4. Ensure all GDI bitmaps, graphics, and pens within the method are disposed in deterministic `using` blocks.
 - **Regression Test Requirements:**
   - Automated test executing `UpdateMiniGraph` 1,000 times in a loop, querying Win32 `GetGuiResources(GetCurrentProcess(), GR_GDIOBJECTS)` to verify GDI handle count remains strictly bounded and does not escalate.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -147,7 +147,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Unit test verifying atomic write mechanics and file integrity.
   - Unit test simulating an interrupted write / orphaned `.tmp` file and asserting graceful handling and configuration recovery.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -170,7 +170,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Unit test triggering cancellation mid-stream during `PersistAsync` and verifying that the existing history file remains intact.
   - Unit test verifying that successful persistence atomically replaces the file with valid JSON.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -196,7 +196,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Unit test verifying crash log path resolves to LocalAppData.
   - Unit test verifying crash logger handles directory creation, multi-entry appending, and thread concurrency.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -221,7 +221,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Unit/performance test with 300 simulated processes verifying that background heuristic evaluation executes as a single batched operation.
   - Verification that the UI Dispatcher queue receives batched updates without thread pool starvation.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -270,7 +270,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Integration test verifying GPU metrics in Dashboard and Plugin panel originate from the unified telemetry pipeline.
   - Zero redundant PerformanceCounter instances created during monitoring.
-- **Completion Status:** Pending
+- **Completion Status:** In Progress (`PluginTelemetryContext` unified; `GpuTelemetrySampler` retained for multi-GPU plugin views)
 
 ---
 
@@ -291,7 +291,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Unit tests verifying display resolution matches primary screen configuration.
   - Verification that GPU naming matches DXGI device description without hardcoded `GA106` tags.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -310,7 +310,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Unit tests verifying that when performance counters are missing, `IsCpuTempEstimated` and `IsCpuPowerEstimated` are flagged `true`.
   - UI binding tests verifying the estimated badge renders when appropriate.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -328,7 +328,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Unit test verifying `ApplyTheme(ThemeMode.Light)` and `ApplyTheme(ThemeMode.Dark)` execute cleanly without XAML merge conflicts.
   - Visual verification confirming all controls and text retain WCAG AA contrast in both Light and Dark themes.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -347,7 +347,7 @@ This document establishes the official security, reliability, and architectural 
   2. Use this constant consistently across `StartupViewModel.UpdateSummaryCards`, `StartupViewModel.ApplyFilter`, and `StartupEntryItemViewModel.ImpactSeverity`.
 - **Regression Test Requirements:**
   - Unit test verifying that the number of items matching the High Impact filter equals `HighImpactCount` across any randomized set of startup entries.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -376,7 +376,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Unit test with mock processes verifying that non-system path `svchost.exe` is not marked `IsSystemProcess`.
   - Unit test verifying legitimate `C:\Windows\System32\svchost.exe` with System token is marked `IsSystemProcess`.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -411,7 +411,7 @@ This document establishes the official security, reliability, and architectural 
   2. Ensure deterministic disposal even when returning early from loops.
 - **Regression Test Requirements:**
   - Unit test executing `GetCommandLineWmi` and `CollectWmiStartupItems` repeatedly, asserting zero memory/COM leaks.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -430,7 +430,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Unit tests verifying that disabling a WOW6432Node startup item targets `StartupApproved\Run32`.
   - Unit tests verifying that 64-bit entries target `StartupApproved\Run`.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -452,7 +452,7 @@ This document establishes the official security, reliability, and architectural 
   4. Add ViewModel unit tests verifying filtering, sorting, and command execution.
 - **Regression Test Requirements:**
   - Automated test count increases with zero test failures across all new test fixtures.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -478,7 +478,7 @@ This document establishes the official security, reliability, and architectural 
   ```
 - **Regression Test Requirements:**
   - Execute batch script from alternative directory and verify correct launch without path errors.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -495,7 +495,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Solution builds cleanly with 0 errors and 0 warnings.
   - Platform compatibility analyzer executes and passes.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -519,7 +519,7 @@ This document establishes the official security, reliability, and architectural 
 - **Regression Test Requirements:**
   - Clean build without SYSLIB0057 deprecation warnings.
   - All test fixtures pass.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
 
 ---
 
@@ -572,4 +572,4 @@ Every remediation item must satisfy the following prior to being marked **Resolv
 2. New regression tests added covering positive, negative, and edge cases.
 3. Solution builds cleanly under `dotnet build NeuralTask.sln -c Release` with 0 errors and 0 warnings.
 4. Compliance verified against engineering guardrails in `GEMINI.md`.
-- **Completion Status:** Pending
+- **Completion Status:** **Completed**
