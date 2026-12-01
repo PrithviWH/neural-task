@@ -12,9 +12,9 @@
 
 <br />
 
-<img src="screenshots/screen_dashboard_dark.png" alt="NeuralTask Hologram Dashboard" width="90%" />
-
 </div>
+
+![NeuralTask Hologram Dashboard](screenshots/screen_dashboard_dark.png)
 
 ---
 
