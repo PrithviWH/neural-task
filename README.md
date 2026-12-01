@@ -73,7 +73,9 @@ All heuristic analysis runs locally. NeuralTask does not perform cloud-based rep
 
 ## Screenshots
 
-_Add screenshots or GIFs of the NeuralTask interface here._
+![NeuralTask dashboard in the dark Hologram theme](screenshots/screen_dashboard_dark.png)
+
+_Dashboard in the dark Hologram theme._
 
 ---
 
